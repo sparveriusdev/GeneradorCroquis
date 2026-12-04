@@ -3,6 +3,8 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.5.0 | 2026-12-04 | Pestaña «Masivo»: ServicioLote con su propio
+#          |            | renderizador y ControladorMasivo suscrito a la capa.
 #   v1.2.0 | 2026-11-05 | Registra la fuente Roboto y activa DPI-awareness
 #          |            | antes de crear Tk; aplica el tema Material y conecta
 #          |            | la pestaña Ayuda.
@@ -72,11 +74,19 @@ def main(argv: list[str] | None = None) -> int:
 
         matplotlib.use("TkAgg")
 
-        from generador_croquis.controller import ControladorAcercaDe, ControladorCroquis
+        from generador_croquis.controller import (
+            ControladorAcercaDe,
+            ControladorCroquis,
+            ControladorMasivo,
+        )
         from generador_croquis.controller.ayuda import ControladorAyuda
         from generador_croquis.data import LectorCapas, TransporteUrllib
         from generador_croquis.rendering import RenderizadorMatplotlib
-        from generador_croquis.services import ServicioActualizaciones, ServicioCroquis
+        from generador_croquis.services import (
+            ServicioActualizaciones,
+            ServicioCroquis,
+            ServicioLote,
+        )
         from generador_croquis.services.ayuda import ServicioAyuda
         from generador_croquis.view import VentanaPrincipal
         from generador_croquis.view.ejecutor_tk import EjecutorTk
@@ -99,6 +109,15 @@ def main(argv: list[str] | None = None) -> int:
         vista = VentanaPrincipal(root, tema)
         controlador = ControladorCroquis(vista, servicio)
         vista.conectar(controlador)
+        # El lote dibuja en otro hilo: su propio renderizador, sin compartir estado.
+        lote = ServicioLote(
+            LectorCapas(), RenderizadorMatplotlib(config.tema, config.cotas), config
+        )
+        masivo = ControladorMasivo(
+            vista.masivo, lote, ejecutor, lambda: controlador.configuracion(*vista.parametros())
+        )
+        vista.masivo.conectar(masivo)
+        controlador.suscribir(masivo.capa_cargada)
         vista.acerca_de.conectar(
             ControladorAcercaDe(vista.acerca_de, ServicioActualizaciones(transporte), ejecutor)
         )

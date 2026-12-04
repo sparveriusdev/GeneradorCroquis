@@ -3,6 +3,9 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.5.0 | 2026-12-04 | Referencia de una informalidad: formales a menos de
+#          |            | DISTANCIA_REFERENCIA_INFORMAL o, si no hay, la más
+#          |            | cercana.
 #   v1.4.0 | 2026-11-20 | Informalidades (NPN con 2 en la posición 22): nunca
 #          |            | se mezclan con las construcciones formales aunque
 #          |            | compartan identificador. Con incluir_informales se
@@ -81,10 +84,13 @@ def _construccion(
 
 
 def _referencia(formales: gpd.GeoDataFrame, zona) -> tuple[Polygon | MultiPolygon, ...]:
-    """Silueta de las construcciones formales cercanas a una informalidad."""
-    cercanas = formales.geometry[formales.geometry.distance(zona) <= DISTANCIA_REFERENCIA_INFORMAL]
-    if cercanas.empty:
+    """Silueta de las formales cercanas a una informalidad; si no hay, la más cercana."""
+    if formales.empty:
         return ()
+    distancias = formales.geometry.distance(zona)
+    cercanas = formales.geometry[distancias <= DISTANCIA_REFERENCIA_INFORMAL]
+    if cercanas.empty:
+        cercanas = formales.geometry[distancias == distancias.min()]
     return tuple(poligonos_de(unary_union(list(cercanas))))
 
 

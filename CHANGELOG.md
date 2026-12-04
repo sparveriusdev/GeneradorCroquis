@@ -4,6 +4,7 @@ Archivo  : CHANGELOG.md
 Proyecto : Generador de Croquis
 ------------------------------------------------------------------------------
 CHANGELOG (versión interna del documento)
+  v1.9.0 | 2026-12-04 | Añade la versión 1.6.0 (croquis en lote).
   v1.8.0 | 2026-11-20 | Añade la versión 1.5.0 (informalidades).
   v1.7.0 | 2026-11-06 | Añade la versión 1.4.0 (uso en las convenciones).
   v1.6.0 | 2026-11-06 | Añade la versión 1.3.0 (etiqueta del ID afuera).
@@ -26,6 +27,33 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y versionado con [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
+
+## [1.6.0] - 2026-12-04
+
+Croquis en lote: una imagen por construcción.
+
+### Añadido
+- Nueva pestaña **Masivo**: genera **una imagen por construcción** en una carpeta, con las
+  opciones de la pestaña *Generador* (identificador, pisos, uso, informalidades y acotado).
+  - **Qué va en cada imagen:** cada polígono de otra capa del mismo archivo (por ejemplo,
+    `u_lc_construccion` de una GDB, también dentro de un `.zip`), con las unidades que caen
+    dentro de él; o cada valor de un campo de la capa de unidades (útil con Shapefile).
+  - **Nombre de los archivos:** uno o dos campos unidos con guion bajo; se proponen
+    `CODIGO_CONSTRUCCION` y `ETIQUETA` (`…00000000_1.jpg`). Los nombres repetidos se
+    numeran (`_2`, `_3`…) para no perder imágenes.
+  - **Formato** JPG, PNG o PDF. Las imágenes con el mismo nombre se sobrescriben, con aviso
+    previo si la carpeta ya tiene imágenes.
+  - Barra de avance, **Cancelar** y la ventana sigue respondiendo mientras trabaja.
+  - **`resumen_croquis.csv`** en la carpeta: una fila por imagen y otra por lo que no se
+    dibujó (construcciones sin unidades y unidades que no caen en ninguna construcción).
+- En el lote, cada informalidad se dibuja con la construcción formal cercana de toda la capa
+  como referencia, aunque pertenezca a otra construcción.
+
+### Cambiado
+- La construcción formal de referencia de una informalidad (en gris) es ahora la que está a
+  menos de **5 m**, o la más cercana si ninguna está tan cerca (antes, todas a menos de
+  50 m). En sectores densos, 50 m traía muchas construcciones y la informalidad se veía
+  diminuta.
 
 ## [1.5.0] - 2026-11-20
 

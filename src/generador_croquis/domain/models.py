@@ -3,6 +3,10 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.8.0 | 2026-12-04 | Lote (pestaña «Masivo»): OrigenCapa y PasoSeleccion
+#          |            | (cómo se abrió la capa, para leer otra capa del
+#          |            | mismo archivo), CapaCargada.origen, GrupoLote y
+#          |            | ResultadoLote.
 #   v1.7.0 | 2026-11-20 | Informalidades (posición 22 del NPN = 2):
 #          |            | CapaCargada.campo_npn, predios_informales, claves()
 #          |            | y conteo con o sin informalidades; Construccion
@@ -44,6 +48,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 from functools import cached_property
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pandas as pd
@@ -288,6 +293,23 @@ def codigo_texto(valor: object) -> str | None:
 
 
 @dataclass(frozen=True)
+class PasoSeleccion:
+    """Una elección hecha al abrir el archivo (contenido del .zip, capa de la GDB…)."""
+
+    titulo: str
+    opciones: tuple[str, ...]
+    respuesta: str
+
+
+@dataclass(frozen=True)
+class OrigenCapa:
+    """De dónde salió una capa: ruta y elecciones, para volver a abrir el mismo archivo."""
+
+    ruta: Path
+    pasos: tuple[PasoSeleccion, ...] = ()
+
+
+@dataclass(frozen=True)
 class CapaCargada:
     """Capa de polígonos lista para procesar (limpia y en unidades métricas)."""
 
@@ -298,6 +320,8 @@ class CapaCargada:
     dominios: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
     # Campo con el número predial nacional (NPN): de él salen las informalidades.
     campo_npn: str | None = None
+    # Cómo se abrió (lo usa el lote para leer la capa de agrupación del mismo archivo).
+    origen: OrigenCapa | None = None
 
     @cached_property
     def predios_informales(self) -> pd.Series:
@@ -399,6 +423,28 @@ class ResumenCapa:
             ("Sistema de coordenadas", crs.to_string() if crs is not None else "Sin definir"),
             (f"Columnas ({len(campos)})", columnas or "—"),
         ]
+
+
+@dataclass(frozen=True)
+class GrupoLote:
+    """Una imagen del lote: su nombre de archivo (sin extensión) y sus polígonos."""
+
+    nombre: str
+    indices: tuple  # índices de la capa de unidades
+
+
+@dataclass(frozen=True)
+class ResultadoLote:
+    """Resumen de un lote de croquis."""
+
+    carpeta: Path
+    imagenes: int
+    con_informalidades: int  # imágenes con al menos un croquis de informalidad
+    omitidos: int  # grupos sin nada que dibujar
+    unidades_sueltas: int  # polígonos que no caen en ningún grupo
+    errores: tuple[str, ...] = ()
+    cancelado: bool = False
+    resumen: Path | None = None
 
 
 @dataclass(frozen=True)

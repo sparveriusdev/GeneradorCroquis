@@ -3,6 +3,8 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.2.0 | 2026-12-04 | TITULO_CAPA: el lote reconoce la elección de capa
+#          |            | para abrir otra capa del mismo archivo.
 #   v1.1.0 | 2026-11-06 | LecturaFuente lleva los dominios codificados de la
 #          |            | capa (GDB, también dentro de un .zip) para mostrar
 #          |            | descripciones en lugar de códigos (p. ej. USO).
@@ -79,6 +81,10 @@ def leer_capa(ruta: Path, capa: str | None = None) -> gpd.GeoDataFrame:
         raise ArchivoInvalidoError(f"No se pudo leer '{ruta.name}': {exc}") from exc
 
 
+# Título de la elección de capa de una GDB: el lote lo reconoce para abrir otra capa.
+TITULO_CAPA = "Seleccionar capa"
+
+
 def elegir(selector: Selector, titulo: str, mensaje: str, opciones: Sequence[str]) -> str:
     """Resuelve una elección: automática si hay una sola opción, si no pregunta."""
     if not opciones:
@@ -125,7 +131,7 @@ class FuenteGdb:
 
     def leer(self, ruta: Path, selector: Selector) -> LecturaFuente:
         capa = elegir(
-            selector, "Seleccionar capa", "Seleccione la capa a utilizar:", self.listar_capas(ruta)
+            selector, TITULO_CAPA, "Seleccione la capa a utilizar:", self.listar_capas(ruta)
         )
         return LecturaFuente(
             leer_capa(ruta, capa), f"{ruta.name} > {capa}", leer_dominios(ruta, capa)

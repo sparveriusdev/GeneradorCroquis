@@ -3,6 +3,7 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.4.0 | 2026-12-04 | Subcarpetas de tests/ (datos reales, p. ej. sanjoaquin).
 #   v1.3.0 | 2026-11-05 | Capturas de croquis reales en tests/ (*.jpeg/*.jpg/*.png).
 #   v1.2.0 | 2026-11-05 | Datos reales de prueba en tests/ (no se publican).
 #   v1.1.0 | 2026-11-05 | Añade artefactos de PyInstaller, cobertura, cachés
@@ -43,6 +44,8 @@ Thumbs.db
 ideas.md
 
 # Datos reales de prueba (información catastral: no se publican)
+# Datos catastrales reales: solo locales (también en subcarpetas, p. ej. tests/sanjoaquin/).
+tests/*/
 tests/*.gdb/
 tests/*.zip
 tests/*.jpeg

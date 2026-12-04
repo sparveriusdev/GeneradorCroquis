@@ -3,6 +3,8 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.2.0 | 2026-12-04 | CampoSeleccion: ancho del texto de ayuda ajustable
+#          |            | (columnas angostas de la pestaña «Masivo»).
 #   v1.1.0 | 2026-11-05 | PaginaDesplazable (pantallas bajas, p. ej. 768 px)
 #          |            | y TablaClaveValor con ajuste de texto al ancho real.
 #   v1.0.0 | 2026-11-05 | Creación. Componentes Material reutilizables:
@@ -117,7 +119,14 @@ class BarraNavegacion(ttk.Frame):
 class CampoSeleccion(ttk.Frame):
     """Etiqueta + combo de solo lectura + texto de ayuda + chip de detección."""
 
-    def __init__(self, parent: tk.Misc, etiqueta: str, ayuda: str, variable: tk.StringVar):
+    def __init__(
+        self,
+        parent: tk.Misc,
+        etiqueta: str,
+        ayuda: str,
+        variable: tk.StringVar,
+        ancho_ayuda: int = 520,
+    ):
         super().__init__(parent, style="CardInner.TFrame")
         self.columnconfigure(0, weight=1)
         cabecera = ttk.Frame(self, style="CardInner.TFrame")
@@ -126,9 +135,9 @@ class CampoSeleccion(ttk.Frame):
         self.chip = Chip(cabecera)
         self.combo = ttk.Combobox(self, textvariable=variable, state="disabled")
         self.combo.grid(row=1, column=0, sticky="ew", pady=(6, 4))
-        ttk.Label(self, text=ayuda, style="Helper.TLabel", wraplength=520, justify="left").grid(
-            row=2, column=0, sticky="w"
-        )
+        ttk.Label(
+            self, text=ayuda, style="Helper.TLabel", wraplength=ancho_ayuda, justify="left"
+        ).grid(row=2, column=0, sticky="w")
 
     def configurar(self, opciones: Sequence[str], nota: str, detectado: bool) -> None:
         self.combo.configure(values=list(opciones), state="readonly")

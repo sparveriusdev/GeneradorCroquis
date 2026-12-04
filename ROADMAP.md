@@ -4,6 +4,8 @@ Archivo  : ROADMAP.md
 Proyecto : Generador de Croquis
 ------------------------------------------------------------------------------
 CHANGELOG (versión interna del documento)
+  v1.4.0 | 2026-12-04 | 1.6.0: croquis en lote (pestaña «Masivo»);
+         |            | GeoPackage pasa a 1.7.0 y GeoParquet a 1.8.0.
   v1.3.0 | 2026-11-20 | 1.5.0: informalidades; GeoPackage pasa a 1.6.0 y
          |            | GeoParquet a 1.7.0.
   v1.2.0 | 2026-11-06 | 1.4.0 publicada (uso en las convenciones);
@@ -36,8 +38,9 @@ correcciones = PATCH.
 | 1.3.0 | Etiqueta del identificador fuera de la construcción, con línea guía, y arrastrable en la vista previa. |
 | 1.4.0 | Campo de uso en las convenciones, con la descripción del dominio de la GDB. |
 | 1.5.0 | Croquis adicional de informalidades (posición 22 del NPN = 2), con la construcción formal en gris. |
+| 1.6.0 | Pestaña *Masivo*: una imagen por construcción, nombrada con sus campos, con resumen CSV. |
 
-## 🔜 1.6.0 · Soporte para GeoPackage (`.gpkg`)
+## 🔜 1.7.0 · Soporte para GeoPackage (`.gpkg`)
 
 **Objetivo:** abrir archivos GeoPackage como se abren hoy Shapefile y GDB.
 
@@ -52,7 +55,7 @@ correcciones = PATCH.
 **Viabilidad:** alta. GDAL/pyogrio ya incluye el controlador GPKG, así que no hay
 dependencias nuevas ni aumento del tamaño del ejecutable.
 
-## 🔜 1.7.0 · Soporte para GeoParquet (`.parquet`)
+## 🔜 1.8.0 · Soporte para GeoParquet (`.parquet`)
 
 **Objetivo:** abrir capas en formato GeoParquet.
 
@@ -73,6 +76,8 @@ dependencias nuevas ni aumento del tamaño del ejecutable.
       Node 24, porque Node 20 está en desuso.
 - [ ] Vista previa: volver a colocar las cotas al cambiar el tamaño de la ventana (hoy se
       colocan para el tamaño de exportación).
+- [ ] Croquis: las láminas con varios croquis dejan un espacio en blanco arriba cuando los
+      croquis son más anchos que altos.
 - [ ] Ejecutable para macOS Intel (hoy solo Apple Silicon).
 - [ ] Firma de código para evitar los avisos de SmartScreen y Gatekeeper (requiere
       certificados).
@@ -89,4 +94,4 @@ Agentes del proyecto en `.claude/agents/`, con instrucciones fijas, para tareas 
 - **Publicación:** recorre la lista de verificación (versión, CHANGELOG, manual y capturas,
   CI en verde) y prepara el tag. La publicación sigue requiriendo la confirmación del usuario.
 - **Formatos de entrada:** plantilla para agregar una nueva `FuenteDatos` con sus pruebas
-  (útil para 1.6.0 y 1.7.0).
+  (útil para 1.7.0 y 1.8.0).

@@ -3,6 +3,7 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.6.0 | 2026-12-04 | Exporta ServicioLote.
 #   v1.5.0 | 2026-11-20 | Exporta detectar_campo_npn.
 #   v1.4.0 | 2026-11-06 | Exporta detectar_campo_uso.
 #   v1.3.0 | 2026-11-05 | Exporta detectar_significado_pisos.
@@ -28,12 +29,14 @@ from generador_croquis.services.geometria import (
     indices_principales,
     poligonos_de,
 )
+from generador_croquis.services.lote import ServicioLote
 from generador_croquis.services.preparacion import preparar_capa
 from generador_croquis.services.servicio_croquis import ServicioCroquis
 
 __all__ = [
     "ServicioActualizaciones",
     "ServicioCroquis",
+    "ServicioLote",
     "agrupar_construcciones",
     "calcular_lados",
     "detectar_campo",

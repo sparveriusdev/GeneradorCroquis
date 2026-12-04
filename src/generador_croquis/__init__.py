@@ -3,6 +3,7 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.6.0 | 2026-12-04 | Versión de la aplicación 1.6.0.
 #   v1.5.0 | 2026-11-20 | Versión de la aplicación 1.5.0.
 #   v1.4.0 | 2026-11-06 | Versión de la aplicación 1.4.0.
 #   v1.3.0 | 2026-11-06 | Versión de la aplicación 1.3.0.
@@ -16,7 +17,7 @@
 # ==============================================================================
 """Generador de croquis técnicos de construcciones a partir de datos vectoriales."""
 
-__version__ = "1.5.0"
+__version__ = "1.6.0"
 __app_name__ = "Generador de Croquis"
 
 __all__ = ["__app_name__", "__version__"]

@@ -3,6 +3,8 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.1.0 | 2026-12-04 | Referencia: formales a menos de 5 m o la más
+#          |            | cercana.
 #   v1.0.0 | 2026-11-20 | Creación. Informalidades (posición 22 del NPN = 2):
 #          |            | reglas del NPN, detección del campo, conteo,
 #          |            | agrupación aparte con referencia formal, dibujo y
@@ -130,8 +132,16 @@ def test_croquis_adicional_va_al_final_con_la_referencia_formal():
     assert [c.identificador for c in formales] == ["1", "2"]
     assert (extra.identificador, extra.predio_informal, extra.pisos_partes) == ("1", "P001", (1, 2))
     assert not any(c.referencia for c in formales)
-    assert sum(p.area for p in extra.referencia) == pytest.approx(80 + 9)  # unidad 1 + anexo
-    assert extra.extension.bounds == (0, 0, 26, 8)
+    # Solo el anexo (a 5 m); la unidad 1 está a 10 m.
+    assert sum(p.area for p in extra.referencia) == pytest.approx(9)
+    assert extra.extension.bounds == (12, 0, 26, 7)
+
+
+def test_sin_formales_cerca_la_referencia_es_la_mas_cercana():
+    capa = capa_informal()
+    capa.gdf.loc[[3, 4], "geometry"] = box(60, 0, 66, 7)  # informal lejos de todo
+    *_, extra = agrupar_construcciones(capa, seleccion(True))
+    assert sum(p.area for p in extra.referencia) == pytest.approx(9)  # el anexo, a 45 m
 
 
 def test_cada_predio_informal_tiene_su_croquis():

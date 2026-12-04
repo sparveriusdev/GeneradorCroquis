@@ -3,6 +3,9 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.6.0 | 2026-12-04 | configuracion(): capa, campos y acotado validados
+#          |            | (los usa también el lote). suscribir(): avisa a la
+#          |            | pestaña «Masivo» cuando cambia la capa abierta.
 #   v1.5.0 | 2026-11-20 | Informalidades: al cargar se informan a la vista
 #          |            | (mostrar_informalidades) y generar() recibe si se
 #          |            | dibuja su croquis adicional. El estado cuenta los
@@ -102,6 +105,7 @@ class ControladorCroquis:
         self._vista = vista
         self._servicio = servicio
         self.estado = EstadoSesion()
+        self._oyentes: list[Callable[[CapaCargada | None], None]] = []
 
     # ── eventos de la vista ──────────────────────────────────────────────────
 
@@ -119,6 +123,7 @@ class ControladorCroquis:
         self._vista.mostrar_resumen([], [])
         self._vista.mostrar_informalidades(0, "")
         self._vista.habilitar_generar(False)
+        self._avisar(None)
 
     def cambiar_agrupacion(self, campo_id: str | None) -> None:
         """Actualiza el resumen cuando el usuario cambia el campo identificador."""
@@ -131,6 +136,34 @@ class ControladorCroquis:
         campo = _normalizar_campo(campo_pisos)
         self._vista.mostrar_significado_pisos(detectar_significado_pisos(campo), campo is not None)
 
+    def suscribir(self, oyente: Callable[[CapaCargada | None], None]) -> None:
+        """``oyente`` recibe la capa cada vez que se abre un archivo (None si falla)."""
+        self._oyentes.append(oyente)
+
+    def configuracion(
+        self,
+        campo_id: str | None,
+        campo_pisos: str | None,
+        solo_principales: bool = True,
+        tolerancia: str | float = TOLERANCIA_PRINCIPALES,
+        significado_pisos: str | SignificadoPisos = SignificadoPisos.TOTAL,
+        campo_uso: str | None = None,
+        incluir_informales: bool = False,
+    ) -> tuple[CapaCargada, SeleccionCampos, OpcionesAcotado]:
+        """Capa abierta y opciones elegidas. Lanza CroquisError si falta algo."""
+        capa = self.estado.capa
+        if capa is None:
+            raise CroquisError("Primero abra un archivo de datos en la pestaña «Generador».")
+        opciones = _opciones_acotado(solo_principales, tolerancia)
+        seleccion = SeleccionCampos(
+            _normalizar_campo(campo_id),
+            _normalizar_campo(campo_pisos),
+            SignificadoPisos(significado_pisos),
+            _normalizar_campo(campo_uso),
+            bool(incluir_informales) and capa.num_informales > 0,
+        )
+        return capa, seleccion, opciones
+
     def generar(
         self,
         campo_id: str | None,
@@ -141,23 +174,23 @@ class ControladorCroquis:
         campo_uso: str | None = None,
         incluir_informales: bool = False,
     ) -> None:
-        capa = self.estado.capa
-        if capa is None:
+        if self.estado.capa is None:
             self._vista.mostrar_aviso("Falta el archivo", "Primero abra un archivo de datos.")
             return
         try:
-            opciones = _opciones_acotado(solo_principales, tolerancia)
+            capa, seleccion, opciones = self.configuracion(
+                campo_id,
+                campo_pisos,
+                solo_principales,
+                tolerancia,
+                significado_pisos,
+                campo_uso,
+                incluir_informales,
+            )
         except OpcionInvalidaError as exc:
             self._vista.mostrar_aviso("Tolerancia no válida", str(exc))
             return
 
-        seleccion = SeleccionCampos(
-            _normalizar_campo(campo_id),
-            _normalizar_campo(campo_pisos),
-            SignificadoPisos(significado_pisos),
-            _normalizar_campo(campo_uso),
-            bool(incluir_informales) and capa.num_informales > 0,
-        )
         n = self._servicio.requiere_confirmacion(capa, seleccion)
         if n is not None and not self._vista.confirmar(
             "Muchas construcciones",
@@ -232,6 +265,11 @@ class ControladorCroquis:
             f"Archivo listo: {_plural(capa.num_poligonos, 'polígono', 'polígonos')}. "
             "Revise los campos y pulse «Generar croquis»."
         )
+        self._avisar(capa)
+
+    def _avisar(self, capa: CapaCargada | None) -> None:
+        for oyente in self._oyentes:
+            oyente(capa)
 
     def _descartar_figura(self) -> None:
         if self.estado.figura is not None:

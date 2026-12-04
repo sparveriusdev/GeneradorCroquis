@@ -4,6 +4,8 @@ Archivo  : README.md
 Proyecto : Generador de Croquis
 ------------------------------------------------------------------------------
 CHANGELOG (versión interna del documento)
+  v2.6.0 | 2026-12-04 | 1.6.0: pestaña «Masivo» (una imagen por
+         |            | construcción); captura y arquitectura.
   v2.5.0 | 2026-11-20 | 1.5.0: croquis adicional de informalidades.
   v2.4.0 | 2026-11-06 | 1.4.0: campo de uso en las convenciones, con la
          |            | descripción del dominio de la GDB.
@@ -78,6 +80,7 @@ con la medida de cada lado, el área, el perímetro y el número de pisos.
 | 🎨 **Un piso, un color** | Cada piso tiene siempre su color, y sus cotas también; un lado común se acota una vez, con el color del piso más alto. |
 | 🏠 **Uso en las convenciones** | Elija el campo de uso (p. ej. `USO`) y cada piso muestra el uso de sus unidades. En una GDB se lee el dominio: `11` → «(Residencial) Vivienda hasta 3 pisos». |
 | 🏚️ **Informalidades** | Detecta los predios informales por el NPN (un `2` en la posición 22) y, si lo pide, les dibuja un croquis aparte, con la construcción formal en gris como referencia. Nunca se mezclan con los croquis formales. |
+| 📦 **Croquis en lote** | Pestaña **Masivo**: una imagen por construcción (por ejemplo, de `u_lc_construccion`), nombrada con sus campos (`CODIGO_CONSTRUCCION_ETIQUETA.jpg`), en JPG, PNG o PDF, con barra de avance, cancelación y un `resumen_croquis.csv`. |
 | 🗂️ **Convenciones por piso** | Leyenda con el color, el estilo de línea y el área de cada piso. Vista desde arriba: cada zona con el color del piso más alto, y contornos punteados para los pisos superiores. |
 | 🧲 **Cotas sin solapes** | Cada etiqueta busca un hueco libre y, si se aleja, se une a su lado con una línea guía. |
 | 🏷️ **Etiqueta afuera y movible** | El identificador va fuera de la construcción, unido a ella con una línea guía, sin tapar cotas. En la vista previa se puede arrastrar, y la imagen exportada conserva la posición. |
@@ -93,9 +96,9 @@ con la medida de cada lado, el área, el perímetro y el número de pisos.
 
 <div align="center">
 
-| Croquis generado | Ayuda integrada | Acerca de y actualizaciones |
-|:---:|:---:|:---:|
-| <img src="docs/img/ejemplo_croquis.png" alt="Ejemplo de croquis" width="270" /> | <img src="docs/img/pestana_ayuda.png" alt="Pestaña Ayuda" width="270" /> | <img src="docs/img/pestana_acerca_de.png" alt="Pestaña Acerca de" width="270" /> |
+| Croquis generado | Croquis en lote | Ayuda integrada | Acerca de y actualizaciones |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/img/ejemplo_croquis.png" alt="Ejemplo de croquis" width="210" /> | <img src="docs/img/pestana_masivo.png" alt="Pestaña Masivo" width="210" /> | <img src="docs/img/pestana_ayuda.png" alt="Pestaña Ayuda" width="210" /> | <img src="docs/img/pestana_acerca_de.png" alt="Pestaña Acerca de" width="210" /> |
 
 </div>
 
@@ -126,6 +129,9 @@ flowchart LR
 2. Revise el *identificador de la construcción*, los *pisos* y el *uso* (se detectan solos).
 3. **Generar croquis**: si lo desea, arrastre la etiqueta naranja del identificador; luego
    **Exportar imagen…**
+
+¿Muchas construcciones? En la pestaña **Masivo**, elija la capa de construcciones, el nombre
+de los archivos y la carpeta, y pulse **Generar lote**: una imagen por construcción.
 
 También desde la terminal: `GeneradorCroquis ruta/datos.zip` · `GeneradorCroquis --version`
 
@@ -159,13 +165,13 @@ se inyectan en `app.py`:
 ```mermaid
 flowchart TB
     subgraph UI["🖥️ Vista · Tkinter + tema Material 3"]
-        V1[Ventana principal] --- V2[Pestaña Ayuda] --- V3[Pestaña Acerca de]
+        V1[Ventana principal] --- V4[Pestaña Masivo] --- V2[Pestaña Ayuda] --- V3[Pestaña Acerca de]
     end
     subgraph CTRL["🎛️ Controladores"]
-        C1[ControladorCroquis] --- C2[ControladorAyuda] --- C3[ControladorAcercaDe]
+        C1[ControladorCroquis] --- C4[ControladorMasivo] --- C2[ControladorAyuda] --- C3[ControladorAcercaDe]
     end
     subgraph SRV["⚙️ Servicios · lógica de negocio"]
-        S1[Preparación y agrupación] --- S2[Cotas y geometría] --- S3[Manual y actualizaciones]
+        S1[Preparación y agrupación] --- S4[Lote] --- S2[Cotas y geometría] --- S3[Manual y actualizaciones]
     end
     subgraph DATA["📂 Datos"]
         D1[Shapefile · ZIP · GDB] --- D2[GitHub · HTTP]
@@ -191,7 +197,7 @@ src/generador_croquis/
 ├── assets/                 # Logo, icono y fuentes Roboto (OFL)
 ├── domain/                 # MODELO: entidades inmutables, Version (SemVer) y excepciones
 ├── data/                   # Fuentes de datos (Strategy por formato), dominios GDB y HTTP
-├── services/               # Lógica de negocio: cotas, campos, agrupación, Markdown, ayuda, actualizaciones
+├── services/               # Lógica de negocio: cotas, campos, agrupación, lote, Markdown, ayuda, actualizaciones
 ├── rendering/              # Dibujo de croquis con matplotlib (sin pyplot)
 ├── controller/             # CONTROLADORES + protocolos de vista y del ejecutor de tareas
 └── view/                   # VISTA Tkinter: tema Material, componentes, pestañas y visor Markdown

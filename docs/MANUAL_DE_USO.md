@@ -4,6 +4,10 @@ Archivo  : docs/MANUAL_DE_USO.md
 Proyecto : Generador de Croquis
 ------------------------------------------------------------------------------
 CHANGELOG (versión interna del documento)
+  v1.10.0 | 2026-12-04 | Versión 1.6.0: nueva sección «Croquis en lote
+          |            | (pestaña Masivo)»; referencia gris de las
+          |            | informalidades a menos de 5 m o la más cercana;
+          |            | capturas nuevas.
   v1.9.0 | 2026-11-20 | Versión 1.5.0: informalidades (posición 22 del
          |            | NPN), croquis adicional y PLANTA_UBICACION como
          |            | campo de pisos propuesto; imágenes nuevas.
@@ -38,7 +42,7 @@ CHANGELOG (versión interna del documento)
 -->
 # Manual de uso — Generador de Croquis
 
-> Corresponde a la versión **1.5.0** de la aplicación.
+> Corresponde a la versión **1.6.0** de la aplicación.
 
 ## Contenido
 
@@ -48,8 +52,9 @@ CHANGELOG (versión interna del documento)
 4. [Generar croquis paso a paso](#4-generar-croquis-paso-a-paso)
 5. [Cómo leer un croquis](#5-cómo-leer-un-croquis)
 6. [Guardar y exportar](#6-guardar-y-exportar)
-7. [Actualizar el programa](#7-actualizar-el-programa)
-8. [Solución de problemas](#8-solución-de-problemas)
+7. [Croquis en lote (pestaña Masivo)](#7-croquis-en-lote-pestaña-masivo)
+8. [Actualizar el programa](#8-actualizar-el-programa)
+9. [Solución de problemas](#9-solución-de-problemas)
 
 ---
 
@@ -198,8 +203,9 @@ inferior indica siempre qué hacer a continuación.
 
      - **Marcada:** cada informalidad tiene su propio croquis en la misma lámina, después de
        los formales, con el título **INFORMALIDAD P001** (el número que el NPN tiene en el
-       lugar del terreno), sus cotas y convenciones. La construcción formal cercana se dibuja
-       en **gris y sin cotas**, para ubicar la informalidad.
+       lugar del terreno), sus cotas y convenciones. Las construcciones formales a menos de
+       **5 m** (o, si no hay ninguna tan cerca, la más cercana) se dibujan en **gris y sin
+       cotas**, para ubicar la informalidad.
      - **Desmarcada:** solo se dibujan los croquis formales.
 
      En ambos casos los croquis formales **nunca incluyen** las informalidades, aunque
@@ -220,8 +226,8 @@ inferior indica siempre qué hacer a continuación.
 3. **Generar y exportar.** Pulse **Generar croquis**. Se abre una ventana con la lámina
    completa.
    - Si hay más de **30 construcciones**, el programa pide confirmación porque la imagen puede
-     tardar y consumir mucha memoria. Para lotes grandes conviene filtrar la capa antes en un
-     SIG (QGIS / ArcGIS).
+     tardar y consumir mucha memoria. Para muchas construcciones use la pestaña
+     [Masivo](#7-croquis-en-lote-pestaña-masivo): una imagen por construcción.
 4. **Explorar la vista previa** con la barra inferior de esa ventana:
    - 🔍 **Zoom**: dibuje un rectángulo sobre la zona a ampliar.
    - ✥ **Mover**: arrastre para desplazarse.
@@ -325,7 +331,49 @@ navegador.
 La imagen se exporta **siempre con su tamaño original**, aunque haya cambiado el tamaño de la
 ventana de vista previa.
 
-## 7. Actualizar el programa
+## 7. Croquis en lote (pestaña Masivo)
+
+Para un sector o un municipio completo, la pestaña **Masivo** genera **una imagen por
+construcción** en una carpeta, con un nombre de archivo tomado de los datos (por ejemplo,
+`CODIGO_CONSTRUCCION_ETIQUETA.jpg`).
+
+![Pestaña Masivo](img/pestana_masivo.png)
+
+1. En la pestaña **Generador**, abra el archivo y elija la **capa de unidades** (por ejemplo,
+   `u_lc_unidadconstruccion`) y sus opciones: identificador, pisos, uso, informalidades y
+   acotado. El lote usa exactamente esas opciones; no hace falta pulsar *Generar croquis*.
+2. Abra la pestaña **Masivo** y elija qué va en cada imagen:
+   - **Construcción de otra capa del archivo** (GDB, también dentro de un `.zip`): cada
+     polígono de esa capa (por ejemplo, `u_lc_construccion`) es una imagen, con las unidades
+     que caen dentro de él. El programa propone la capa de construcciones.
+   - **Valor de un campo de la capa de unidades** (por ejemplo, en un Shapefile): los
+     polígonos con el mismo valor van en la misma imagen, que se nombra con ese valor.
+3. **Nombre de los archivos**: uno o dos campos de la capa de construcciones, unidos con guion
+   bajo. Se proponen `CODIGO_CONSTRUCCION` y `ETIQUETA`; debajo se ve un ejemplo. Si dos
+   construcciones dan el mismo nombre, la segunda se guarda como `…_2`.
+4. **Salida**: elija la carpeta y el formato (**JPG**, el más liviano; **PNG**; o **PDF**).
+   Las imágenes con el mismo nombre se **sobrescriben**; si la carpeta ya tiene imágenes, el
+   programa lo avisa antes de empezar.
+5. Pulse **Generar lote**. La barra muestra el avance («Generando imágenes… 12 de 144») y la
+   ventana sigue respondiendo. **Cancelar** detiene el lote al terminar la imagen en curso.
+
+Cada imagen es una lámina como la de *Generador*: si una construcción tiene unidades con
+distinto identificador, sus croquis van uno al lado del otro. Con **Generar croquis adicional
+de informalidades** marcado, las informalidades salen con su título **INFORMALIDAD Pxxx** y la
+construcción formal cercana en gris (de toda la capa, no solo de esa construcción); si está
+desmarcado, una construcción que solo tiene informalidades no genera imagen.
+
+Al terminar, en la carpeta queda **`resumen_croquis.csv`** (se abre con Excel), con una fila
+por imagen (tipo formal, informal o mixta, número de croquis y de polígonos) y otra por cada
+cosa que **no** se dibujó:
+
+| Tipo | Significa |
+|---|---|
+| `omitido` | La construcción no tiene unidades dentro, o solo tiene informalidades y no se pidió su croquis. |
+| `suelta` | Un polígono de unidades que no cae en ninguna construcción (revíselo en la GDB). |
+| `error` | No se pudo dibujar esa construcción; el lote sigue con las demás. |
+
+## 8. Actualizar el programa
 
 ![Pestaña Acerca de](img/pestana_acerca_de.png)
 
@@ -341,7 +389,7 @@ ventana de vista previa.
 **Ver todas las versiones** abre en el navegador la página del release con las novedades de
 cada versión.
 
-## 8. Solución de problemas
+## 9. Solución de problemas
 
 | Problema | Causa probable | Solución |
 |---|---|---|
@@ -350,6 +398,8 @@ cada versión.
 | *"La capa no contiene polígonos"* | Se eligió una capa de puntos o líneas. | Elija la capa de construcciones / polígonos. |
 | *"No se pudo leer el GDB"* | Se seleccionó una carpeta que no es `.gdb` o la geodatabase está dañada. | Con **Abrir carpeta GDB…**, seleccione la carpeta que termina en `.gdb`. |
 | Las medidas no parecen metros | La capa no tiene CRS (falta `.prj`). | Asigne el sistema de coordenadas en QGIS/ArcGIS y vuelva a exportar. |
+| En *Masivo* no aparece la opción «Construcción de otra capa» | El archivo es un Shapefile o la GDB tiene una sola capa. | Use **Valor de un campo**, o abra una GDB con la capa de construcciones. |
+| El lote avisa de polígonos «fuera de toda construcción» | Hay unidades sin una construcción que las contenga. | Vea las filas `suelta` de `resumen_croquis.csv` y corrija la GDB. |
 | Hay un croquis por polígono en lugar de por construcción | El campo identificador está en `(ninguno)` o no es el correcto. | Elija el campo que identifica cada construcción. |
 | *"No se pudo conectar con GitHub"* | Sin internet, proxy o firewall. | Revise la conexión o descargue manualmente desde la página de Releases. |
 | *"GitHub limitó temporalmente las consultas"* | Demasiadas consultas desde la misma red en una hora. | Intente de nuevo más tarde. |

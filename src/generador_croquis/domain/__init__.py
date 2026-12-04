@@ -3,6 +3,8 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.5.0 | 2026-12-04 | Exporta GrupoLote, OrigenCapa, PasoSeleccion y
+#          |            | ResultadoLote.
 #   v1.4.0 | 2026-11-05 | Exporta SignificadoPisos.
 #   v1.3.0 | 2026-11-05 | Exporta GrupoPiso.
 #   v1.2.0 | 2026-11-05 | Exporta Lado, OpcionesAcotado y OpcionInvalidaError
@@ -26,11 +28,15 @@ from generador_croquis.domain.models import (
     CapaCargada,
     Construccion,
     Descarga,
+    GrupoLote,
     GrupoPiso,
     InfoRelease,
     Lado,
     OpcionesAcotado,
+    OrigenCapa,
+    PasoSeleccion,
     ResultadoActualizacion,
+    ResultadoLote,
     ResumenCapa,
     SeleccionCampos,
     SignificadoPisos,
@@ -46,13 +52,17 @@ __all__ = [
     "CroquisError",
     "Descarga",
     "FormatoNoSoportadoError",
+    "GrupoLote",
     "GrupoPiso",
     "InfoRelease",
     "Lado",
     "OpcionInvalidaError",
     "OpcionesAcotado",
     "OperacionCanceladaError",
+    "OrigenCapa",
+    "PasoSeleccion",
     "ResultadoActualizacion",
+    "ResultadoLote",
     "ResumenCapa",
     "SeleccionCampos",
     "SignificadoPisos",

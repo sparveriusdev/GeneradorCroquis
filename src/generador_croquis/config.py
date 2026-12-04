@@ -3,6 +3,8 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.11.0 | 2026-12-04 | Referencia de informalidades: 5 m o la formal más
+#           |            | cercana. Formatos y nombre del resumen del lote.
 #   v1.10.0 | 2026-11-20 | Informalidades: candidatos del campo NPN, distancia
 #           |            | de la construcción formal de referencia y su estilo.
 #           |            | Pisos: PLANTA_UBICACION primero y ALTURA solo como
@@ -145,8 +147,15 @@ CANDIDATOS_CAMPO_NPN: tuple[str, ...] = (
 )
 
 # Construcciones formales a menos de esta distancia (m) de una informalidad se dibujan en
-# gris, como referencia, en su croquis adicional.
-DISTANCIA_REFERENCIA_INFORMAL: float = 50.0
+# gris, como referencia, en su croquis adicional. Si ninguna está tan cerca, se dibuja la
+# más cercana. (Con 50 m, en sectores densos entraban demasiadas y la informalidad no se leía.)
+DISTANCIA_REFERENCIA_INFORMAL: float = 5.0
+
+# ── Lote (pestaña «Masivo») ─────────────────────────────────────────────────
+
+# Formato → extensión de las imágenes del lote.
+FORMATOS_LOTE: dict[str, str] = {"JPG": ".jpg", "PNG": ".png", "PDF": ".pdf"}
+ARCHIVO_RESUMEN_LOTE = "resumen_croquis.csv"
 
 # ── GitHub / actualizaciones ────────────────────────────────────────────────
 REPO_GITHUB: str = "sparveriusdev/GeneradorCroquis"

@@ -3,6 +3,8 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.4.0 | 2026-12-04 | cargar() guarda el origen de la capa (ruta y
+#          |            | elecciones) para el lote.
 #   v1.3.0 | 2026-11-20 | Detecta el campo NPN al cargar (informalidades) e
 #          |            | informa cuántos croquis tuvo la última figura.
 #   v1.2.0 | 2026-11-06 | Sugiere el campo de uso al cargar la capa.
@@ -28,6 +30,8 @@ from generador_croquis.domain.models import (
     CapaCargada,
     Construccion,
     OpcionesAcotado,
+    OrigenCapa,
+    PasoSeleccion,
     ResumenCapa,
     SeleccionCampos,
 )
@@ -62,9 +66,21 @@ class ServicioCroquis:
         return self._config
 
     def cargar(self, ruta: str | Path, selector: Selector) -> ResumenCapa:
-        lectura = self._lector.leer(ruta, selector)
+        pasos: list[PasoSeleccion] = []
+
+        def registrar(titulo: str, mensaje: str, opciones: list[str]) -> str | None:
+            respuesta = selector(titulo, mensaje, opciones)
+            if respuesta is not None:
+                pasos.append(PasoSeleccion(titulo, tuple(opciones), respuesta))
+            return respuesta
+
+        lectura = self._lector.leer(ruta, registrar)
         capa = preparar_capa(lectura, self._config.epsg_metros)
-        capa = dataclasses.replace(capa, campo_npn=detectar_campo_npn(capa.gdf))
+        capa = dataclasses.replace(
+            capa,
+            campo_npn=detectar_campo_npn(capa.gdf),
+            origen=OrigenCapa(Path(ruta), tuple(pasos)),
+        )
         return ResumenCapa(
             capa=capa,
             campo_id_sugerido=detectar_campo_id(capa.campos),

@@ -3,6 +3,9 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v2.5.0 | 2026-12-04 | Pestaña «Masivo» (lote de imágenes). parametros():
+#          |            | opciones de la pestaña «Generador», que el lote
+#          |            | también usa.
 #   v2.4.0 | 2026-11-20 | Sección «Informalidades»: casilla «Generar croquis
 #          |            | adicional de informalidades», activa (y marcada)
 #          |            | solo si la capa las tiene (posición 22 del NPN = 2).
@@ -61,6 +64,7 @@ from generador_croquis.view.dialogos import DialogoSeleccion, VentanaFigura
 from generador_croquis.view.estilos import TemaMaterial, centrar
 from generador_croquis.view.pestana_acerca_de import PestanaAcercaDe
 from generador_croquis.view.pestana_ayuda import PestanaAyuda
+from generador_croquis.view.pestana_masivo import PestanaMasivo
 
 if TYPE_CHECKING:
     from matplotlib.figure import Figure
@@ -134,9 +138,11 @@ class VentanaPrincipal:
         contenido.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
 
         self.generador = self._pagina_generador(contenido)
+        self.masivo = PestanaMasivo(contenido, self.tema)
         self.ayuda = PestanaAyuda(contenido, self.tema)
         self.acerca_de = PestanaAcercaDe(contenido, self.tema)
         self.navegacion.agregar("generador", "Generador", self.generador)
+        self.navegacion.agregar("masivo", "Masivo", self.masivo)
         self.navegacion.agregar("ayuda", "Ayuda", self.ayuda)
         self.navegacion.agregar("acerca", "Acerca de", self.acerca_de)
 
@@ -398,17 +404,21 @@ class VentanaPrincipal:
             self.entrada_ruta.xview_moveto(1.0)  # muestra el nombre del archivo, no el inicio
             self._controlador.cargar_archivo(ruta)
 
+    def parametros(self) -> tuple:
+        """Opciones elegidas en «Generador», en el orden de ``ControladorCroquis.generar``."""
+        return (
+            self.campo_id.get(),
+            self.campo_pisos.get(),
+            self.solo_principales.get(),
+            self.tolerancia.get(),
+            self.significado_pisos.get(),
+            self.campo_uso.get(),
+            self.incluir_informales.get(),
+        )
+
     def _generar(self) -> None:
         if self._controlador:
-            self._controlador.generar(
-                self.campo_id.get(),
-                self.campo_pisos.get(),
-                self.solo_principales.get(),
-                self.tolerancia.get(),
-                self.significado_pisos.get(),
-                self.campo_uso.get(),
-                self.incluir_informales.get(),
-            )
+            self._controlador.generar(*self.parametros())
 
     def _guardar(self) -> None:
         if self._controlador:

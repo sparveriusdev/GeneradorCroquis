@@ -3,6 +3,7 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.3.0 | 2026-12-04 | El manual tiene 9 secciones (lote).
 #   v1.2.0 | 2026-11-05 | Tabla sangrada dentro de una lista.
 #   v1.1.0 | 2026-11-05 | Prueba de avisos de GitHub (> [!WARNING]).
 #   v1.0.0 | 2026-11-05 | Creación. Pruebas del parser de Markdown, del
@@ -137,7 +138,7 @@ def test_manual_real_tiene_indice_navegable():
     anclas = {b.ancla for b in doc.bloques if isinstance(b, Encabezado)}
     indice = next(b for b in doc.bloques if isinstance(b, Lista) and b.ordenada)
     enlaces = [f.enlace[1:] for e in indice.elementos for f in e if f.enlace]
-    assert len(enlaces) == 8
+    assert len(enlaces) == 9
     assert set(enlaces) <= anclas
     for img in (b for b in doc.bloques if isinstance(b, Imagen)):
         assert (docs / img.ruta).is_file(), img.ruta
