@@ -4,6 +4,8 @@ Archivo  : docs/MANUAL_DE_USO.md
 Proyecto : Generador de Croquis
 ------------------------------------------------------------------------------
 CHANGELOG (versión interna del documento)
+  v1.11.0 | 2026-12-04 | Versión 1.7.0: dominio del uso para capas
+          |            | exportadas sin dominios (incluido o desde un CSV).
   v1.10.0 | 2026-12-04 | Versión 1.6.0: nueva sección «Croquis en lote
           |            | (pestaña Masivo)»; referencia gris de las
           |            | informalidades a menos de 5 m o la más cercana;
@@ -42,7 +44,7 @@ CHANGELOG (versión interna del documento)
 -->
 # Manual de uso — Generador de Croquis
 
-> Corresponde a la versión **1.6.0** de la aplicación.
+> Corresponde a la versión **1.7.0** de la aplicación.
 
 ## Contenido
 
@@ -190,9 +192,25 @@ inferior indica siempre qué hacer a continuación.
      En una **File Geodatabase** (también dentro de un `.zip`), el campo suele guardar un
      **código** con un **dominio** que lo describe. El programa lee ese dominio y muestra la
      descripción: en LADM-COL, `USO = 11` aparece como «(Residencial) Vivienda hasta 3
-     pisos». En un Shapefile no hay dominios, así que se muestra el valor tal como está
-     (conviene que el campo ya tenga el texto del uso). Los usos largos se parten en
-     varias líneas.
+     pisos». Los usos largos se parten en varias líneas.
+
+     Si la capa **no trae el dominio** (una GDB exportada «con valores», o un Shapefile) y
+     el campo tiene códigos numéricos, el programa lo avisa al abrirla, o al elegir ese
+     campo, y ofrece aplicar uno:
+
+     ![Diálogo del dominio del uso](img/dialogo_dominio_uso.png)
+
+     - **Dominio de usos LADM-COL incluido**: el catálogo de usos que trae el programa
+       (105 códigos). La opción indica cuántos códigos de la capa reconoce.
+     - **Cargar el dominio desde un archivo CSV…**: un archivo de dos columnas, código y
+       descripción, separadas por coma o punto y coma (la primera fila puede ser el
+       encabezado, por ejemplo `Code,Description`).
+     - **No aplicar**: los croquis muestran los códigos tal como están.
+
+     El dominio elegido aparece en el *Resumen de la capa* (por ejemplo, «usos LADM-COL
+     incluido (6 de 6 códigos)») y se usa también en la pestaña *Masivo*. Un código que el
+     dominio no tiene se muestra tal cual. Si el campo ya tiene texto («Residencial»), no
+     se pregunta nada.
    - *Informalidades*: si el número predial (NPN) de algún polígono tiene un **2 en la
      posición 22** (condición de propiedad), es un **predio informal**, normalmente
      construido sobre un predio formal. El programa lo detecta al abrir la capa, lo indica en
@@ -398,6 +416,7 @@ cada versión.
 | *"La capa no contiene polígonos"* | Se eligió una capa de puntos o líneas. | Elija la capa de construcciones / polígonos. |
 | *"No se pudo leer el GDB"* | Se seleccionó una carpeta que no es `.gdb` o la geodatabase está dañada. | Con **Abrir carpeta GDB…**, seleccione la carpeta que termina en `.gdb`. |
 | Las medidas no parecen metros | La capa no tiene CRS (falta `.prj`). | Asigne el sistema de coordenadas en QGIS/ArcGIS y vuelva a exportar. |
+| Las convenciones muestran números (`11`, `93`) en lugar del uso | La capa se exportó sin dominios. | Al abrirla, elija **Dominio de usos LADM-COL incluido** o cargue su CSV de dominio. |
 | En *Masivo* no aparece la opción «Construcción de otra capa» | El archivo es un Shapefile o la GDB tiene una sola capa. | Use **Valor de un campo**, o abra una GDB con la capa de construcciones. |
 | El lote avisa de polígonos «fuera de toda construcción» | Hay unidades sin una construcción que las contenga. | Vea las filas `suelta` de `resumen_croquis.csv` y corrija la GDB. |
 | Hay un croquis por polígono en lugar de por construcción | El campo identificador está en `(ninguno)` o no es el correcto. | Elija el campo que identifica cada construcción. |

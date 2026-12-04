@@ -3,6 +3,7 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.5.0 | 2026-12-04 | pedir_archivo_csv(): dominio desde un CSV.
 #   v1.4.0 | 2026-11-20 | mostrar_informalidades: habilita la opción del
 #          |            | croquis adicional cuando la capa tiene informalidades.
 #   v1.3.0 | 2026-11-06 | configurar_campos recibe el campo de uso sugerido.
@@ -62,6 +63,10 @@ class VistaCroquis(Protocol):
 
     def mostrar_informalidades(self, cantidad: int, detalle: str) -> None:
         """Con ``cantidad`` > 0 ofrece el croquis adicional; con 0 lo desactiva."""
+        ...
+
+    def pedir_archivo_csv(self) -> str | None:
+        """Ruta de un CSV elegido por el usuario (None si cancela)."""
         ...
 
     def habilitar_generar(self, habilitado: bool) -> None: ...

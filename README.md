@@ -4,6 +4,7 @@ Archivo  : README.md
 Proyecto : Generador de Croquis
 ------------------------------------------------------------------------------
 CHANGELOG (versión interna del documento)
+  v2.7.0 | 2026-12-04 | 1.7.0: dominio del uso para capas sin dominios.
   v2.6.0 | 2026-12-04 | 1.6.0: pestaña «Masivo» (una imagen por
          |            | construcción); captura y arquitectura.
   v2.5.0 | 2026-11-20 | 1.5.0: croquis adicional de informalidades.
@@ -78,7 +79,7 @@ con la medida de cada lado, el área, el perímetro y el número de pisos.
 | 🧱 **Agrupación inteligente** | Los polígonos con el mismo identificador forman una sola construcción, con todas sus partes. |
 | 📏 **Acotado inteligente** | Solo se acotan los **vértices principales**: los de ajuste se agrupan y el lado mide la suma de sus tramos (tolerancia ajustable). |
 | 🎨 **Un piso, un color** | Cada piso tiene siempre su color, y sus cotas también; un lado común se acota una vez, con el color del piso más alto. |
-| 🏠 **Uso en las convenciones** | Elija el campo de uso (p. ej. `USO`) y cada piso muestra el uso de sus unidades. En una GDB se lee el dominio: `11` → «(Residencial) Vivienda hasta 3 pisos». |
+| 🏠 **Uso en las convenciones** | Elija el campo de uso (p. ej. `USO`) y cada piso muestra el uso de sus unidades. En una GDB se lee el dominio: `11` → «(Residencial) Vivienda hasta 3 pisos». Si la capa se exportó sin dominios, ofrece aplicar el de usos LADM-COL incluido o uno desde un CSV. |
 | 🏚️ **Informalidades** | Detecta los predios informales por el NPN (un `2` en la posición 22) y, si lo pide, les dibuja un croquis aparte, con la construcción formal en gris como referencia. Nunca se mezclan con los croquis formales. |
 | 📦 **Croquis en lote** | Pestaña **Masivo**: una imagen por construcción (por ejemplo, de `u_lc_construccion`), nombrada con sus campos (`CODIGO_CONSTRUCCION_ETIQUETA.jpg`), en JPG, PNG o PDF, con barra de avance, cancelación y un `resumen_croquis.csv`. |
 | 🗂️ **Convenciones por piso** | Leyenda con el color, el estilo de línea y el área de cada piso. Vista desde arriba: cada zona con el color del piso más alto, y contornos punteados para los pisos superiores. |

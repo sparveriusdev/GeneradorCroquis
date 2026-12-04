@@ -4,6 +4,7 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.2.0 | 2026-12-04 | Incluye assets/dominios (dominio de usos LADM-COL).
 #   v1.1.0 | 2026-11-05 | Icono de la aplicación (.ico en Windows, .png en
 #          |            | macOS/Linux), fuentes Roboto, logo y docs/ (manual
 #          |            | sin conexión) incluidos. Se excluye el logo.jpeg.
@@ -37,6 +38,7 @@ hiddenimports += ["matplotlib.backends.backend_tkagg", "PIL._tkinter_finder"]
 ASSETS = SRC / "generador_croquis" / "assets"
 datas += [(str(f), "generador_croquis/assets/fonts") for f in (ASSETS / "fonts").iterdir()]
 datas += [(str(ASSETS / n), "generador_croquis/assets") for n in ("logo.png", "icono.ico")]
+datas += [(str(f), "generador_croquis/assets/dominios") for f in (ASSETS / "dominios").glob("*.csv")]
 datas += [(str(RAIZ / "docs" / "MANUAL_DE_USO.md"), "docs")]
 datas += [(str(f), "docs/img") for f in (RAIZ / "docs" / "img").glob("*.png")]
 ICONO = str(ASSETS / ("icono.ico" if sys.platform == "win32" else "logo.png"))

@@ -3,6 +3,7 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.7.0 | 2026-12-04 | Exporta las funciones de dominios aplicados.
 #   v1.6.0 | 2026-12-04 | Exporta ServicioLote.
 #   v1.5.0 | 2026-11-20 | Exporta detectar_campo_npn.
 #   v1.4.0 | 2026-11-06 | Exporta detectar_campo_uso.
@@ -24,6 +25,11 @@ from generador_croquis.services.deteccion_campos import (
     detectar_campo_uso,
     detectar_significado_pisos,
 )
+from generador_croquis.services.dominios import (
+    aplicar_dominio,
+    codigos_sin_dominio,
+    reconocidos,
+)
 from generador_croquis.services.geometria import (
     calcular_lados,
     indices_principales,
@@ -38,7 +44,9 @@ __all__ = [
     "ServicioCroquis",
     "ServicioLote",
     "agrupar_construcciones",
+    "aplicar_dominio",
     "calcular_lados",
+    "codigos_sin_dominio",
     "detectar_campo",
     "detectar_campo_id",
     "detectar_campo_npn",
@@ -48,4 +56,5 @@ __all__ = [
     "indices_principales",
     "poligonos_de",
     "preparar_capa",
+    "reconocidos",
 ]

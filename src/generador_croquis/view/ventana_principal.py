@@ -3,6 +3,8 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v2.6.0 | 2026-12-04 | Campo de uso: al cambiarlo se ofrece aplicar un
+#          |            | dominio; pedir_archivo_csv().
 #   v2.5.0 | 2026-12-04 | Pestaña «Masivo» (lote de imágenes). parametros():
 #          |            | opciones de la pestaña «Generador», que el lote
 #          |            | también usa.
@@ -242,6 +244,7 @@ class VentanaPrincipal:
             self.campo_uso,
         )
         self.selector_uso.grid(row=3, column=0, sticky="ew", pady=(12, 0))
+        self.selector_uso.combo.bind("<<ComboboxSelected>>", self._al_cambiar_campo_uso)
         self._seccion_informalidades(campos.cuerpo).grid(row=4, column=0, sticky="ew", pady=(12, 0))
         self._seccion_acotado(campos.cuerpo).grid(row=5, column=0, sticky="ew", pady=(12, 0))
 
@@ -303,6 +306,10 @@ class VentanaPrincipal:
     def _al_cambiar_campo_pisos(self, _evento: tk.Event | None = None) -> None:
         if self._controlador:
             self._controlador.cambiar_campo_pisos(self.campo_pisos.get())
+
+    def _al_cambiar_campo_uso(self, _evento: tk.Event | None = None) -> None:
+        if self._controlador:
+            self._controlador.cambiar_campo_uso(self.campo_uso.get())
 
     def _seccion_informalidades(self, parent: ttk.Frame) -> ttk.Frame:
         marco = ttk.Frame(parent, style="CardInner.TFrame")
@@ -495,6 +502,14 @@ class VentanaPrincipal:
             if cantidad
             else f"{SIN_INFORMALIDADES} {detalle}".strip()
         )
+
+    def pedir_archivo_csv(self) -> str | None:
+        ruta = filedialog.askopenfilename(
+            parent=self.root,
+            title="Dominio del uso (CSV: código, descripción)",
+            filetypes=[("CSV", "*.csv"), ("Texto", "*.txt"), ("Todos los archivos", "*.*")],
+        )
+        return ruta or None
 
     def habilitar_generar(self, habilitado: bool) -> None:
         self.btn_generar["state"] = "normal" if habilitado else "disabled"

@@ -3,6 +3,9 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.7.0 | 2026-12-04 | Capas sin dominio en el campo de uso: al abrir o al
+#          |            | cambiar el campo, ofrece aplicar el dominio de usos
+#          |            | incluido o uno desde un CSV.
 #   v1.6.0 | 2026-12-04 | configuracion(): capa, campos y acotado validados
 #          |            | (los usa también el lote). suscribir(): avisa a la
 #          |            | pestaña «Masivo» cuando cambia la capa abierta.
@@ -31,13 +34,19 @@
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from generador_croquis.config import ARCHIVO_LOG, OPCION_NINGUNO, TOLERANCIA_PRINCIPALES
+from generador_croquis.config import (
+    ARCHIVO_LOG,
+    NOMBRE_DOMINIO_USO,
+    OPCION_NINGUNO,
+    TOLERANCIA_PRINCIPALES,
+)
 from generador_croquis.controller.vista import VistaCroquis
 from generador_croquis.domain.exceptions import (
     CroquisError,
@@ -52,6 +61,12 @@ from generador_croquis.domain.models import (
     SignificadoPisos,
 )
 from generador_croquis.services.deteccion_campos import detectar_significado_pisos
+from generador_croquis.services.dominios import (
+    aplicar_dominio,
+    codigos_sin_dominio,
+    reconocidos,
+    texto_reconocidos,
+)
 from generador_croquis.services.servicio_croquis import ServicioCroquis
 
 if TYPE_CHECKING:
@@ -60,6 +75,8 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 MENSAJE_INICIAL = "Abra un Shapefile, un .zip o una carpeta GDB para comenzar."
+OPCION_DOMINIO_CSV = "Cargar el dominio desde un archivo CSV…"
+OPCION_SIN_DOMINIO = "No aplicar (los croquis muestran los códigos)"
 
 
 @dataclass
@@ -69,6 +86,8 @@ class EstadoSesion:
     capa: CapaCargada | None = None
     resumen: ResumenCapa | None = None
     figura: Figure | None = None
+    # Campos por los que ya se preguntó si aplicar un dominio (una vez por capa y campo).
+    dominio_preguntado: set[str] = field(default_factory=set)
 
 
 def _normalizar_campo(valor: str | None) -> str | None:
@@ -135,6 +154,11 @@ class ControladorCroquis:
         """Propone el significado del campo de pisos según su nombre."""
         campo = _normalizar_campo(campo_pisos)
         self._vista.mostrar_significado_pisos(detectar_significado_pisos(campo), campo is not None)
+
+    def cambiar_campo_uso(self, campo_uso: str | None) -> None:
+        """Si el nuevo campo de uso tiene códigos sin dominio, ofrece aplicar uno."""
+        if self.estado.capa is not None:
+            self._ofrecer_dominio(_normalizar_campo(campo_uso))
 
     def suscribir(self, oyente: Callable[[CapaCargada | None], None]) -> None:
         """``oyente`` recibe la capa cada vez que se abre un archivo (None si falla)."""
@@ -248,6 +272,7 @@ class ControladorCroquis:
         self._descartar_figura()
         self.estado.capa = capa
         self.estado.resumen = resumen
+        self.estado.dominio_preguntado = set()
 
         id_sug, pisos_sug = resumen.campo_id_sugerido, resumen.campo_pisos_sugerido
         nota_id = "Detectado automáticamente" if id_sug else "Elíjalo manualmente"
@@ -259,6 +284,8 @@ class ControladorCroquis:
         )
         self.cambiar_campo_pisos(pisos_sug)
         self._vista.mostrar_informalidades(capa.num_informales, _detalle_informalidades(capa))
+        self._ofrecer_dominio(uso_sug, actualizar_resumen=False)
+        capa, resumen = self.estado.capa, self.estado.resumen
         self._vista.mostrar_resumen(resumen.filas(), list(capa.avisos))
         self._vista.habilitar_generar(True)
         self._vista.mostrar_estado(
@@ -266,6 +293,65 @@ class ControladorCroquis:
             "Revise los campos y pulse «Generar croquis»."
         )
         self._avisar(capa)
+
+    def _ofrecer_dominio(self, campo: str | None, actualizar_resumen: bool = True) -> None:
+        """Pregunta (una vez por campo) si aplicar un dominio a un campo con códigos sin él."""
+        capa = self.estado.capa
+        if capa is None or campo is None or campo in self.estado.dominio_preguntado:
+            return
+        codigos = codigos_sin_dominio(capa, campo)
+        if not codigos:
+            return
+        self.estado.dominio_preguntado.add(campo)
+        ejemplos = ", ".join(codigos[:5]) + ("…" if len(codigos) > 5 else "")
+        try:
+            incluido = self._servicio.dominio_uso()
+        except CroquisError:
+            log.exception("No se pudo leer el dominio de usos incluido")
+            incluido = {}
+        n = reconocidos(codigos, incluido)
+        opcion_incluido = (
+            f"Dominio de {NOMBRE_DOMINIO_USO} incluido "
+            f"(reconoce {texto_reconocidos(n, len(codigos))})"
+        )
+        opciones = [opcion_incluido] if n else []
+        opciones += [OPCION_DOMINIO_CSV, OPCION_SIN_DOMINIO]
+        elegida = self._vista.seleccionar_opcion(
+            "Dominio del campo de uso",
+            f"La capa no trae el dominio de «{campo}»: tiene códigos ({ejemplos}) y los "
+            "croquis mostrarían esos números en lugar de la descripción del uso.\n\n"
+            "¿Desea aplicar un dominio?",
+            opciones,
+        )
+        if elegida == opcion_incluido:
+            dominio, origen = incluido, f"{NOMBRE_DOMINIO_USO} incluido"
+        elif elegida == OPCION_DOMINIO_CSV:
+            ruta = self._vista.pedir_archivo_csv()
+            if not ruta:
+                return
+            try:
+                dominio, origen = self._servicio.leer_dominio(ruta), Path(ruta).name
+            except CroquisError as exc:
+                self._vista.mostrar_error("No se pudo leer el dominio", str(exc))
+                return
+            if not reconocidos(codigos, dominio):
+                self._vista.mostrar_error(
+                    "Dominio no aplicado",
+                    f"«{origen}» no tiene ninguno de los códigos de «{campo}» ({ejemplos}).",
+                )
+                return
+        else:
+            return
+        capa = aplicar_dominio(capa, campo, dominio, origen)
+        self.estado.capa = capa
+        if self.estado.resumen is not None:
+            self.estado.resumen = dataclasses.replace(self.estado.resumen, capa=capa)
+            if actualizar_resumen:
+                self._vista.mostrar_resumen(self.estado.resumen.filas(), list(capa.avisos))
+        self._descartar_figura()
+        self._vista.mostrar_estado(
+            f"Dominio aplicado a «{campo}»: {capa.dominios_externos[campo]}."
+        )
 
     def _avisar(self, capa: CapaCargada | None) -> None:
         for oyente in self._oyentes:

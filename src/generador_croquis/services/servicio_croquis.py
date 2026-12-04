@@ -3,6 +3,8 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.5.0 | 2026-12-04 | dominio_uso() (incluido) y leer_dominio() (CSV del
+#          |            | usuario) para capas exportadas sin dominios.
 #   v1.4.0 | 2026-12-04 | cargar() guarda el origen de la capa (ruta y
 #          |            | elecciones) para el lote.
 #   v1.3.0 | 2026-11-20 | Detecta el campo NPN al cargar (informalidades) e
@@ -22,7 +24,8 @@ import dataclasses
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from generador_croquis.config import Configuracion
+from generador_croquis.config import ARCHIVO_DOMINIO_USO, Configuracion
+from generador_croquis.data.dominios import leer_dominio_csv
 from generador_croquis.data.fuentes import Selector
 from generador_croquis.data.lector import LectorCapas
 from generador_croquis.domain.exceptions import CroquisError
@@ -60,6 +63,7 @@ class ServicioCroquis:
         self._renderizador = renderizador
         self._config = config or Configuracion()
         self.croquis_generados = 0  # de la última figura
+        self._dominio_uso: dict[str, str] | None = None
 
     @property
     def config(self) -> Configuracion:
@@ -111,6 +115,17 @@ class ServicioCroquis:
         figura = self._renderizador.renderizar(construcciones, opciones)
         self.croquis_generados = len(construcciones)
         return figura
+
+    def dominio_uso(self) -> dict[str, str]:
+        """Dominio de usos de LADM-COL incluido en el programa."""
+        if self._dominio_uso is None:
+            self._dominio_uso = leer_dominio_csv(ARCHIVO_DOMINIO_USO)
+        return self._dominio_uso
+
+    @staticmethod
+    def leer_dominio(ruta: str | Path) -> dict[str, str]:
+        """Dominio código → descripción desde un CSV del usuario."""
+        return leer_dominio_csv(ruta)
 
     @property
     def cotas_sin_espacio(self) -> int:

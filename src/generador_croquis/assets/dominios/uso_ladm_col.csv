@@ -1,0 +1,106 @@
+Code,Description
+0,(Residencial) Apartamentos 4 y más pisos en PH
+1,(Residencial) Apartamentos en edificio de 4 y 5 pisos (Cartagena)
+2,(Residencial) Apartamentos más de 4 pisos
+3,(Residencial) Barracas
+4,(Residencial) Casa elbas
+5,(Residencial) Depósitos o lockers
+6,(Residencial) Garajes cubiertos
+7,(Residencial) Garajes en PH
+8,(Residencial) Salón comunal
+9,(Residencial) Secadero de ropa
+10,(Residencial) Vivienda colonial
+11,(Residencial) Vivienda hasta 3 pisos
+12,(Residencial) Vivienda hasta 3 pisos en PH
+13,(Residencial) Vivienda recreacional
+14,(Residencial) Vivienda recreacional en PH
+15,(Comercial) Bodegas comerciales - Grandes almacenes
+16,(Comercial) Bodegas comerciales en PH
+17,(Comercial) Centros comerciales
+18,(Comercial) Centros comerciales en PH
+19,(Comercial) Clubes - Casinos
+20,(Comercial) Comercio
+21,(Comercial) Comercio colonial
+22,(Comercial) Comercio en PH
+23,(Comercial) Hotel colonial
+24,(Comercial) Hoteles
+25,(Comercial) Hoteles en PH
+26,(Comercial) Oficinas - Consultorios
+27,(Comercial) Oficinas - Consultorios coloniales
+28,(Comercial) Oficinas consultorios en PH
+29,(Comercial) Parque de diversiones
+30,(Comercial) Parqueaderos
+31,(Comercial) Parqueaderos en PH
+32,(Comercial) Pensiones y residencias
+33,(Comercial) Plaza de mercado
+34,(Comercial) Restaurante colonial
+35,(Comercial) Restaurantes
+36,(Comercial) Restaurantes en PH
+37,(Comercial) Teatro - Cinemas
+38,(Comercial) Teatro - Cinemas en PH
+39,(Industrial) Bodega casa bomba
+40,(Industrial) Bodegas casa bomba en PH
+41,(Industrial) Industrias
+42,(Industrial) Industrias en PH
+43,(Industrial) Talleres
+44,(Institucional) Aula de clases
+45,(Institucional) Biblioteca
+46,(Institucional) Cárceles
+47,(Institucional) Casas de culto
+48,"(Institucional) Clinicas, hospitales, centros médicos"
+49,(Institucional) Colegios y universidades
+50,(Institucional) Coliseos
+51,(Institucional) Entidad educativa colonial colegio colonial
+52,(Institucional) Estadios
+53,(Institucional) Fuertes y Castillos
+54,(Institucional) Iglesia
+55,(Institucional) Iglesia en PH
+56,(Institucional) Instalaciones militares
+57,(Institucional) Jardín infantil en casa
+58,(Institucional) Parque Cementerio
+59,(Institucional) Planetario
+60,(Institucional) Plaza de toros
+61,(Institucional) Puestos de salud
+62,(Institucional) Museos
+63,"(Institucional) Seminarios, conventos"
+64,(Institucional) Teatro
+65,(Institucional) Unidad deportiva
+66,"(Institucional) Velódromo, patinódromo"
+67,(Anexo) Albercas - Bañaderas
+68,(Anexo) Beneficiaderos
+69,(Anexo) Camaroneras
+70,(Anexo) Canchas
+71,(Anexo) Canchas de tenis
+72,(Anexo) Carretera
+73,(Anexo) Cerramiento
+74,"(Anexo) Cimientos, estructura, muros y placa base"
+75,(Anexo) Cocheras - Marraneras - Porquerizas
+76,(Anexo) Construccion en membrana arquitectónica
+77,(Anexo) Contenedor
+78,(Anexo) Corrales
+79,(Anexo) Establos - Pesebreras - Caballerizas
+80,(Anexo) Estacion de Bombeo
+81,(Anexo) Estación de sistema de transporte
+82,(Anexo) Galpones - Gallineros
+83,(Anexo) Hangar
+84,(Anexo) Kioscos
+85,(Anexo) Lagunas de oxidación
+86,(Anexo) Marquesinas - Patios Cubiertos
+87,(Anexo) Muelles
+88,(Anexo) Murallas
+89,(Anexo) Pérgolas
+90,(Anexo) Piscinas
+91,(Anexo) Pista aeropuerto
+92,(Anexo) Pozos
+93,(Anexo) Ramadas - Cobertizos - Caneyes
+94,(Anexo) Secaderos
+95,(Anexo) Silos
+96,(Anexo) Tanques
+97,(Anexo) Toboganes
+98,(Anexo) Torre de control
+99,(Anexo) Torres de enfriamiento
+100,(Anexo) Unidad predial por construir
+101,(Anexo) Vía férrea
+105,(Residencial) Vivienda Colonial en PH
+106,(Comercial) Comercio Deposito Almacenamiento
+107,(Anexo) Glamping

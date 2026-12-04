@@ -3,6 +3,8 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.1.0 | 2026-12-04 | Sin dominio, el controlador ofrece aplicar uno: la
+#          |            | prueba lo rechaza para ver el código.
 #   v1.0.0 | 2026-11-06 | Creación. Campo de uso: dominios de la GDB (XML de
 #          |            | GDB_Items), traducción de códigos, detección,
 #          |            | agrupación, convenciones y flujo del controlador.
@@ -184,7 +186,7 @@ class VistaMinima:
         self.figuras.append(figura)
 
     def seleccionar_opcion(self, titulo, mensaje, opciones):
-        return opciones[0]
+        return opciones[-1]  # «No aplicar» cuando se ofrece un dominio
 
     def confirmar(self, titulo, mensaje):
         return True

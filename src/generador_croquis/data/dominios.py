@@ -3,6 +3,8 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.1.0 | 2026-12-04 | leer_dominio_csv(): dominio desde un CSV (código,
+#          |            | descripción), para capas exportadas sin dominios.
 #   v1.0.0 | 2026-11-06 | Creación. Lee los dominios de valores codificados de
 #          |            | una File Geodatabase (tabla GDB_Items) y los asocia
 #          |            | a los campos de una capa: p. ej. USO 11 →
@@ -18,12 +20,15 @@ esa tabla con SQL, sin dependencias adicionales.
 
 from __future__ import annotations
 
+import csv
 import logging
 import xml.etree.ElementTree as ET
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 
 import pyogrio
+
+from generador_croquis.domain.exceptions import ArchivoInvalidoError
 
 log = logging.getLogger(__name__)
 
@@ -95,3 +100,41 @@ def leer_dominios(ruta: Path, capa: str) -> Dominios:
     except Exception as exc:  # GDB sin tabla de sistema o driver sin soporte: sin dominios
         log.info("No se pudieron leer los dominios de %s: %s", ruta, exc)
         return {}
+
+
+def leer_dominio_csv(ruta: str | Path) -> dict[str, str]:
+    """Dominio código → descripción desde un CSV de dos columnas (``,`` o ``;``).
+
+    La primera fila se toma como encabezado si su código no es un número (p. ej.
+    ``Code,Description``). Los códigos ``11.0`` se guardan como ``11``.
+    """
+    ruta = Path(ruta)
+    try:
+        texto = ruta.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        texto = ruta.read_text(encoding="latin-1")  # CSV guardado por Excel en Windows
+    except OSError as exc:
+        raise ArchivoInvalidoError(f"No se pudo leer «{ruta.name}»: {exc}") from exc
+    lineas = [linea for linea in texto.splitlines() if linea.strip()]
+    if not lineas:
+        raise ArchivoInvalidoError(f"«{ruta.name}» está vacío.")
+    separador = ";" if lineas[0].count(";") > lineas[0].count(",") else ","
+    dominio: dict[str, str] = {}
+    for n, fila in enumerate(csv.reader(lineas, delimiter=separador)):
+        if len(fila) < 2:
+            continue
+        codigo, descripcion = fila[0].strip(), separador.join(fila[1:]).strip()
+        try:
+            numero = float(codigo)
+        except ValueError:
+            if n == 0:
+                continue  # encabezado
+        else:
+            codigo = str(int(numero)) if numero.is_integer() else codigo
+        if codigo and descripcion:
+            dominio[codigo] = descripcion
+    if not dominio:
+        raise ArchivoInvalidoError(
+            f"«{ruta.name}» no tiene pares código, descripción (dos columnas)."
+        )
+    return dominio

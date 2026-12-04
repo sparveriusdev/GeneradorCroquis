@@ -4,6 +4,7 @@ Archivo  : CHANGELOG.md
 Proyecto : Generador de Croquis
 ------------------------------------------------------------------------------
 CHANGELOG (versión interna del documento)
+  v1.10.0 | 2026-12-04 | Añade la versión 1.7.0 (dominio del uso).
   v1.9.0 | 2026-12-04 | Añade la versión 1.6.0 (croquis en lote).
   v1.8.0 | 2026-11-20 | Añade la versión 1.5.0 (informalidades).
   v1.7.0 | 2026-11-06 | Añade la versión 1.4.0 (uso en las convenciones).
@@ -27,6 +28,25 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y versionado con [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
+
+## [1.7.0] - 2026-12-04
+
+Dominio del uso para las capas exportadas sin dominios.
+
+### Añadido
+- Si el campo de uso tiene **códigos sin dominio** (una GDB exportada «con valores», o un
+  Shapefile), al abrir la capa o al elegir ese campo el programa ofrece:
+  - aplicar el **dominio de usos LADM-COL incluido** (105 códigos), indicando cuántos
+    códigos de la capa reconoce;
+  - **cargar el dominio desde un CSV** de dos columnas (código y descripción, con coma o
+    punto y coma);
+  - o no aplicar ninguno y mostrar los códigos.
+- El *Resumen de la capa* indica el dominio aplicado (por ejemplo, «usos LADM-COL incluido
+  (6 de 6 códigos)»). La pestaña *Masivo* también lo usa.
+
+### Cambiado
+- El *Resumen de la capa* muestra solo los cinco primeros predios informales («… y 68 más»);
+  con muchas informalidades, la lista ocupaba toda la tarjeta.
 
 ## [1.6.0] - 2026-12-04
 

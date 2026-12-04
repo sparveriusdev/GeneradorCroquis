@@ -3,6 +3,9 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.9.0 | 2026-12-04 | CapaCargada.dominios_externos (campo → origen del
+#          |            | dominio aplicado por el usuario); ResumenCapa lo
+#          |            | muestra y abrevia la lista de predios informales.
 #   v1.8.0 | 2026-12-04 | Lote (pestaña «Masivo»): OrigenCapa y PasoSeleccion
 #          |            | (cómo se abrió la capa, para leer otra capa del
 #          |            | mismo archivo), CapaCargada.origen, GrupoLote y
@@ -322,6 +325,8 @@ class CapaCargada:
     campo_npn: str | None = None
     # Cómo se abrió (lo usa el lote para leer la capa de agrupación del mismo archivo).
     origen: OrigenCapa | None = None
+    # Dominios que no venían en el archivo y aplicó el usuario: campo → origen (p. ej. un CSV).
+    dominios_externos: Mapping[str, str] = field(default_factory=dict)
 
     @cached_property
     def predios_informales(self) -> pd.Series:
@@ -383,6 +388,7 @@ class ResumenCapa:
     campo_uso_sugerido: str | None = None
 
     COLUMNAS_VISIBLES = 6
+    PREDIOS_VISIBLES = 5
 
     @property
     def num_construcciones(self) -> int:
@@ -413,9 +419,14 @@ class ResumenCapa:
             ("Polígonos", str(capa.num_poligonos)),
             ("Construcciones", construcciones),
         ]
+        for campo, origen in capa.dominios_externos.items():
+            filas.append((f"Dominio de «{campo}»", origen))
         if capa.num_informales:
             nombres = capa.nombres_predios_informales
-            predios = f"predio{'s' if len(nombres) > 1 else ''} {', '.join(nombres)}"
+            lista = ", ".join(nombres[: self.PREDIOS_VISIBLES])
+            if len(nombres) > self.PREDIOS_VISIBLES:
+                lista += f" y {len(nombres) - self.PREDIOS_VISIBLES} más"
+            predios = f"predio{'s' if len(nombres) > 1 else ''} {lista}"
             poligonos = "polígono" if capa.num_informales == 1 else "polígonos"
             filas.append(("Informalidades", f"{capa.num_informales} {poligonos} ({predios})"))
         return [

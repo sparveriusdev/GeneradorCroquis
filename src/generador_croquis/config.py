@@ -3,6 +3,8 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.12.0 | 2026-12-04 | Dominio de usos LADM-COL incluido (CSV) para las
+#           |            | capas exportadas sin dominios.
 #   v1.11.0 | 2026-12-04 | Referencia de informalidades: 5 m o la formal más
 #           |            | cercana. Formatos y nombre del resumen del lote.
 #   v1.10.0 | 2026-11-20 | Informalidades: candidatos del campo NPN, distancia
@@ -64,6 +66,9 @@ DIRECTORIO_PAQUETE: Path = Path(__file__).resolve().parent
 DIRECTORIO_ASSETS: Path = DIRECTORIO_PAQUETE / "assets"
 ARCHIVO_LOGO: Path = DIRECTORIO_ASSETS / "logo.png"
 ARCHIVO_ICONO_ICO: Path = DIRECTORIO_ASSETS / "icono.ico"
+# Dominio de usos de LADM-COL (código → descripción), para GDB exportadas sin dominios.
+ARCHIVO_DOMINIO_USO: Path = DIRECTORIO_ASSETS / "dominios" / "uso_ladm_col.csv"
+NOMBRE_DOMINIO_USO = "usos LADM-COL"
 
 
 def directorio_docs() -> Path | None:
