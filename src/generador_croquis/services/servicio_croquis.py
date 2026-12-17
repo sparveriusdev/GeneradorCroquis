@@ -3,6 +3,8 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.6.0 | 2026-12-17 | El aviso de muchos croquis cuenta las unidades
+#          |            | prediales.
 #   v1.5.0 | 2026-12-04 | dominio_uso() (incluido) y leer_dominio() (CSV del
 #          |            | usuario) para capas exportadas sin dominios.
 #   v1.4.0 | 2026-12-04 | cargar() guarda el origen de la capa (ruta y
@@ -94,7 +96,9 @@ class ServicioCroquis:
 
     def requiere_confirmacion(self, capa: CapaCargada, seleccion: SeleccionCampos) -> int | None:
         """Devuelve el número de construcciones si supera el umbral de aviso."""
-        n = capa.contar_construcciones(seleccion.campo_id, seleccion.incluir_informales)
+        n = capa.contar_construcciones(
+            seleccion.campo_id, seleccion.incluir_informales, seleccion.unidad_activa
+        )
         return n if n > self._config.max_construcciones_aviso else None
 
     def construcciones(self, capa: CapaCargada, seleccion: SeleccionCampos) -> list[Construccion]:

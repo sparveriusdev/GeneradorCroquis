@@ -3,6 +3,10 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.1.0 | 2026-12-17 | plan_por_unidad(): una imagen por unidad predial,
+#          |            | nombrada con su NPN. En los demás modos, las unidades
+#          |            | prediales también salen si se pidieron. Motivo de los
+#          |            | polígonos sueltos según el modo.
 #   v1.0.0 | 2026-12-04 | Creación. Lote de croquis (pestaña «Masivo»): una
 #          |            | imagen por construcción de otra capa del mismo
 #          |            | archivo (cruce espacial) o por valor de un campo,
@@ -37,7 +41,7 @@ from generador_croquis.domain.models import (
     ResultadoLote,
     SeleccionCampos,
 )
-from generador_croquis.services.agrupacion import agrupar_construcciones
+from generador_croquis.services.agrupacion import agrupar_construcciones, agrupar_unidades
 from generador_croquis.services.preparacion import preparar_capa
 
 if TYPE_CHECKING:
@@ -112,6 +116,18 @@ def plan_por_campo(capa: CapaCargada, campo: str) -> tuple[list[GrupoLote], list
     return _sin_repetidos(plan), list(capa.gdf.index[~con_valor])
 
 
+def plan_por_unidad(capa: CapaCargada, campo: str) -> tuple[list[GrupoLote], list]:
+    """Una imagen por unidad predial, con su código como nombre. Quedan sueltos los polígonos
+    que no son de propiedad horizontal; las zonas comunes no (salen en gris)."""
+    unidades = capa.unidades(campo)
+    indices: dict[str, list] = {}
+    for i, unidad in unidades.dropna().items():
+        if not unidad.es_comun:
+            indices.setdefault(unidad.codigo, []).append(i)
+    plan = [GrupoLote(nombre_archivo([c]), tuple(ix)) for c, ix in indices.items()]
+    return _sin_repetidos(plan), list(unidades.index[unidades.isna()])
+
+
 class ServicioLote:
     """Lee la capa de agrupación y genera una imagen por grupo."""
 
@@ -166,11 +182,19 @@ class ServicioLote:
     def construcciones(
         self, capa: CapaCargada, grupo: GrupoLote, seleccion: SeleccionCampos
     ) -> list[Construccion]:
-        """Croquis de un grupo: sus formales y, si se piden, sus informalidades con la
-        construcción formal cercana de toda la capa como referencia."""
+        """Croquis de un grupo: sus unidades prediales (si se piden), sus formales y, si se
+        piden, sus informalidades con la formal cercana de toda la capa como referencia."""
+        resultado = agrupar_unidades(capa, seleccion, grupo.indices)
+        if seleccion.unidad_activa:  # ni las unidades ni sus zonas comunes se dibujan de nuevo
+            unidades = capa.unidades(seleccion.unidad_activa)
+            grupo = dataclasses.replace(
+                grupo, indices=tuple(i for i in grupo.indices if unidades[i] is None)
+            )
+            seleccion = dataclasses.replace(seleccion, por_unidad=False)
+            if not grupo.indices:
+                return resultado
         propias = capa.gdf.loc[list(grupo.indices)]
         informal = capa.predios_informales[propias.index].notna()
-        resultado: list[Construccion] = []
         if not informal.all():
             formales = dataclasses.replace(capa, gdf=propias[~informal])
             resultado += agrupar_construcciones(formales, seleccion)
@@ -191,6 +215,7 @@ class ServicioLote:
         formato: str,
         reportar: Callable[[float], None] = lambda _f: None,
         cancelado: Callable[[], bool] = lambda: False,
+        motivo_sueltas: str = "fuera de toda construcción",
     ) -> ResultadoLote:
         carpeta = Path(carpeta)
         carpeta.mkdir(parents=True, exist_ok=True)
@@ -214,6 +239,8 @@ class ServicioLote:
                     nota = (
                         "sin polígonos"
                         if not grupo.indices
+                        else "solo zonas comunes o informalidades sin croquis pedido"
+                        if seleccion.unidad_activa
                         else "solo informalidades (no se pidió su croquis)"
                     )
                     filas.append(("", "omitido", 0, len(grupo.indices), f"{grupo.nombre}: {nota}"))
@@ -229,6 +256,8 @@ class ServicioLote:
                 tipo = (
                     "informal" if n_inf == len(construcciones) else "mixta" if n_inf else "formal"
                 )
+                if all(c.es_unidad for c in construcciones):
+                    tipo = "unidad predial"
                 filas.append((archivo, tipo, len(construcciones), len(grupo.indices), ""))
             except Exception as exc:  # un grupo con problemas no detiene el lote
                 if not isinstance(exc, CroquisError):
@@ -239,7 +268,7 @@ class ServicioLote:
             reportar(1.0)
 
         for i in sueltas:
-            filas.append(("", "suelta", 0, 1, f"polígono {i} no cae en ninguna construcción"))
+            filas.append(("", "suelta", 0, 1, f"polígono {i} {motivo_sueltas}"))
         resumen = carpeta / ARCHIVO_RESUMEN_LOTE
         with resumen.open("w", newline="", encoding="utf-8-sig") as f:  # Excel lo abre bien
             escritor = csv.writer(f, delimiter=";")
@@ -251,6 +280,7 @@ class ServicioLote:
             con_informalidades=informales,
             omitidos=omitidos,
             unidades_sueltas=len(sueltas),
+            motivo_sueltas=motivo_sueltas,
             errores=tuple(errores),
             cancelado=cancelo,
             resumen=resumen,

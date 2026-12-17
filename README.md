@@ -4,6 +4,7 @@ Archivo  : README.md
 Proyecto : Generador de Croquis
 ------------------------------------------------------------------------------
 CHANGELOG (versión interna del documento)
+  v2.8.0 | 2026-12-17 | 1.8.0: un croquis por unidad predial.
   v2.7.0 | 2026-12-04 | 1.7.0: dominio del uso para capas sin dominios.
   v2.6.0 | 2026-12-04 | 1.6.0: pestaña «Masivo» (una imagen por
          |            | construcción); captura y arquitectura.
@@ -81,7 +82,8 @@ con la medida de cada lado, el área, el perímetro y el número de pisos.
 | 🎨 **Un piso, un color** | Cada piso tiene siempre su color, y sus cotas también; un lado común se acota una vez, con el color del piso más alto. |
 | 🏠 **Uso en las convenciones** | Elija el campo de uso (p. ej. `USO`) y cada piso muestra el uso de sus unidades. En una GDB se lee el dominio: `11` → «(Residencial) Vivienda hasta 3 pisos». Si la capa se exportó sin dominios, ofrece aplicar el de usos LADM-COL incluido o uno desde un CSV. |
 | 🏚️ **Informalidades** | Detecta los predios informales por el NPN (un `2` en la posición 22) y, si lo pide, les dibuja un croquis aparte, con la construcción formal en gris como referencia. Nunca se mezclan con los croquis formales. |
-| 📦 **Croquis en lote** | Pestaña **Masivo**: una imagen por construcción (por ejemplo, de `u_lc_construccion`), nombrada con sus campos (`CODIGO_CONSTRUCCION_ETIQUETA.jpg`), en JPG, PNG o PDF, con barra de avance, cancelación y un `resumen_croquis.csv`. |
+| 🏢 **Propiedad horizontal** | Detecta por el NPN las unidades prediales (posición 22 = `9`, o `8` en condominios) y dibuja un croquis por unidad, con el resto de su piso y las zonas comunes en gris. |
+| 📦 **Croquis en lote** | Pestaña **Masivo**: una imagen por construcción o por unidad predial (por ejemplo, de `u_lc_construccion`), nombrada con sus campos (`CODIGO_CONSTRUCCION_ETIQUETA.jpg`), en JPG, PNG o PDF, con barra de avance, cancelación y un `resumen_croquis.csv`. |
 | 🗂️ **Convenciones por piso** | Leyenda con el color, el estilo de línea y el área de cada piso. Vista desde arriba: cada zona con el color del piso más alto, y contornos punteados para los pisos superiores. |
 | 🧲 **Cotas sin solapes** | Cada etiqueta busca un hueco libre y, si se aleja, se une a su lado con una línea guía. |
 | 🏷️ **Etiqueta afuera y movible** | El identificador va fuera de la construcción, unido a ella con una línea guía, sin tapar cotas. En la vista previa se puede arrastrar, y la imagen exportada conserva la posición. |

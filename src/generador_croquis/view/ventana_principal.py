@@ -3,6 +3,9 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v2.7.0 | 2026-12-17 | Sección «Propiedad horizontal»: casilla «Un croquis
+#          |            | por unidad predial» y campo de la unidad (detectado o
+#          |            | elegido a mano).
 #   v2.6.0 | 2026-12-04 | Campo de uso: al cambiarlo se ofrece aplicar un
 #          |            | dominio; pedir_archivo_csv().
 #   v2.5.0 | 2026-12-04 | Pestaña «Masivo» (lote de imágenes). parametros():
@@ -77,6 +80,10 @@ SIN_ARCHIVO = "Ningún archivo seleccionado"
 SIN_INFORMALIDADES = (
     "Se detectan por el número predial (NPN): un 2 en la posición 22 indica un predio informal."
 )
+SIN_UNIDADES = (
+    "Se detectan por el NPN: un 9 (propiedad horizontal) o un 8 (condominio) en la posición 22 "
+    "y el número de la unidad en las 4 últimas. Si su capa lo trae en otro campo, elíjalo."
+)
 
 
 def aplicar_icono(ventana: tk.Tk | tk.Toplevel) -> list[ImageTk.PhotoImage]:
@@ -119,6 +126,9 @@ class VentanaPrincipal:
         self.solo_principales = tk.BooleanVar(value=True)
         self.incluir_informales = tk.BooleanVar(value=False)
         self.detalle_informales = tk.StringVar(value=SIN_INFORMALIDADES)
+        self.por_unidad = tk.BooleanVar(value=False)
+        self.campo_unidad = tk.StringVar()
+        self.detalle_unidades = tk.StringVar(value=SIN_UNIDADES)
         self.tolerancia = tk.StringVar(value=f"{TOLERANCIA_PRINCIPALES:.2f}")
         self.estado = tk.StringVar()
         self._construir()
@@ -246,7 +256,8 @@ class VentanaPrincipal:
         self.selector_uso.grid(row=3, column=0, sticky="ew", pady=(12, 0))
         self.selector_uso.combo.bind("<<ComboboxSelected>>", self._al_cambiar_campo_uso)
         self._seccion_informalidades(campos.cuerpo).grid(row=4, column=0, sticky="ew", pady=(12, 0))
-        self._seccion_acotado(campos.cuerpo).grid(row=5, column=0, sticky="ew", pady=(12, 0))
+        self._seccion_unidades(campos.cuerpo).grid(row=5, column=0, sticky="ew", pady=(12, 0))
+        self._seccion_acotado(campos.cuerpo).grid(row=6, column=0, sticky="ew", pady=(12, 0))
 
         # Resumen
         resumen = Tarjeta(pagina, "Resumen de la capa")
@@ -337,6 +348,42 @@ class VentanaPrincipal:
         ).grid(row=3, column=0, sticky="w", pady=(6, 0))
         return marco
 
+    def _seccion_unidades(self, parent: ttk.Frame) -> ttk.Frame:
+        marco = ttk.Frame(parent, style="CardInner.TFrame")
+        marco.columnconfigure(1, weight=1)
+        ttk.Frame(marco, style="Divider.TFrame", height=1).grid(
+            row=0, column=0, columnspan=2, sticky="ew", pady=(0, 10)
+        )
+        ttk.Label(marco, text="Propiedad horizontal", style="Key.TLabel").grid(
+            row=1, column=0, columnspan=2, sticky="w"
+        )
+        self.casilla_unidades = ttk.Checkbutton(
+            marco,
+            text="Un croquis por unidad predial",
+            variable=self.por_unidad,
+            style="Card.TCheckbutton",
+        )
+        self.casilla_unidades.grid(row=2, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        self.casilla_unidades.state(["disabled"])
+        ttk.Label(marco, text="Campo de la unidad", style="CardBody.TLabel").grid(
+            row=3, column=0, sticky="w", padx=(0, 10), pady=(6, 0)
+        )
+        self.combo_unidad = ttk.Combobox(marco, textvariable=self.campo_unidad, state="disabled")
+        self.combo_unidad.grid(row=3, column=1, sticky="ew", pady=(6, 0))
+        self.combo_unidad.bind("<<ComboboxSelected>>", self._al_cambiar_campo_unidad)
+        ttk.Label(
+            marco,
+            textvariable=self.detalle_unidades,
+            style="Helper.TLabel",
+            wraplength=520,
+            justify="left",
+        ).grid(row=4, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        return marco
+
+    def _al_cambiar_campo_unidad(self, _evento: tk.Event | None = None) -> None:
+        if self._controlador:
+            self._controlador.cambiar_campo_unidad(self.campo_unidad.get())
+
     def _seccion_acotado(self, parent: ttk.Frame) -> ttk.Frame:
         marco = ttk.Frame(parent, style="CardInner.TFrame")
         marco.columnconfigure(1, weight=1)
@@ -386,6 +433,8 @@ class VentanaPrincipal:
     # ── eventos de usuario → controlador ─────────────────────────────────────
 
     def _al_cambiar_pestana(self, clave: str) -> None:
+        if clave == "masivo":
+            self.masivo.al_mostrarse()
         if clave == "ayuda":
             self.ayuda.al_mostrarse()
 
@@ -421,6 +470,8 @@ class VentanaPrincipal:
             self.significado_pisos.get(),
             self.campo_uso.get(),
             self.incluir_informales.get(),
+            self.campo_unidad.get(),
+            self.por_unidad.get(),
         )
 
     def _generar(self) -> None:
@@ -501,6 +552,22 @@ class VentanaPrincipal:
             "los croquis formales nunca las incluyen."
             if cantidad
             else f"{SIN_INFORMALIDADES} {detalle}".strip()
+        )
+
+    def configurar_unidad(self, campos: Sequence[str], campo: str | None) -> None:
+        self.combo_unidad.configure(
+            values=[OPCION_NINGUNO, *campos], state="readonly" if campos else "disabled"
+        )
+        self.campo_unidad.set((campo or OPCION_NINGUNO) if campos else "")
+
+    def mostrar_unidades(self, cantidad: int, detalle: str) -> None:
+        self.por_unidad.set(cantidad > 0)
+        self.casilla_unidades.state(["!disabled"] if cantidad else ["disabled"])
+        self.detalle_unidades.set(
+            f"{detalle} El resto de su piso (o las unidades vecinas, en un condominio) se "
+            "dibuja en gris."
+            if cantidad
+            else detalle or SIN_UNIDADES
         )
 
     def pedir_archivo_csv(self) -> str | None:

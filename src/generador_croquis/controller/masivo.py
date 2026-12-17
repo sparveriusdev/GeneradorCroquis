@@ -3,6 +3,9 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.1.0 | 2026-12-17 | Modo «Unidad predial»: una imagen por unidad, con el
+#          |            | campo elegido en «Generador». Motivo de los polígonos
+#          |            | sueltos según el modo.
 #   v1.0.0 | 2026-12-04 | Creación. Controlador de la pestaña «Masivo»: usa
 #          |            | la capa y los campos de «Generador», propone la capa
 #          |            | de agrupación y los campos del nombre, y genera el
@@ -12,6 +15,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 import threading
 from collections.abc import Callable, Sequence
@@ -36,12 +40,14 @@ from generador_croquis.services.lote import (
     nombre_archivo,
     plan_por_campo,
     plan_por_capa,
+    plan_por_unidad,
 )
 
 log = logging.getLogger(__name__)
 
 POR_CAPA = "capa"
 POR_CAMPO = "campo"
+POR_UNIDAD = "unidad"
 SIN_CAPA = "Abra primero un archivo en la pestaña «Generador»."
 
 Configuracion = Callable[[], tuple[CapaCargada, SeleccionCampos, OpcionesAcotado]]
@@ -56,6 +62,10 @@ class VistaMasivo(Protocol):
         self, capas: Sequence[str], capa: str | None, campos: Sequence[str], campo: str | None
     ) -> None:
         """Sin ``capas`` solo se ofrece agrupar por campo."""
+        ...
+
+    def configurar_unidades(self, cantidad: int, sugerir: bool) -> None:
+        """Unidades prediales detectadas; con ``sugerir`` se elige ese modo."""
         ...
 
     def configurar_nombre(
@@ -134,6 +144,7 @@ class ControladorMasivo:
         self._cancelar = threading.Event()
         self.estado = EstadoMasivo()
         self.ultimo: ResultadoLote | None = None
+        self._modo_unidad = False  # modo propuesto al abrir la capa
 
     # ── eventos ──────────────────────────────────────────────────────────────
 
@@ -143,6 +154,7 @@ class ControladorMasivo:
         if capa is None:
             self._vista.mostrar_capa(SIN_CAPA, False)
             self._vista.configurar_agrupacion([], None, [], None)
+            self._vista.configurar_unidades(0, False)
             self._vista.configurar_nombre([], None, None)
             self._vista.mostrar_ejemplo("")
             return
@@ -154,11 +166,17 @@ class ControladorMasivo:
         capas = self._servicio.capas_agrupacion(capa)
         capa_sugerida = _sugerir_capa(capas)
         self._vista.configurar_agrupacion(capas, capa_sugerida, capa.campos, capa.campo_npn)
+        unidades, _comunes = capa.contar_unidades(capa.campo_npn)
+        # Solo se propone si toda la capa es de propiedad horizontal: lo demás no saldría.
+        todo_ph = bool(unidades) and bool(capa.unidades(capa.campo_npn).notna().all())
+        self._vista.configurar_unidades(unidades, todo_ph)
+        self._modo_unidad = todo_ph
         if capa_sugerida:
             self.cambiar_capa_agrupacion(capa_sugerida)
         else:
             self._vista.configurar_nombre([], None, None)
-            self.cambiar_nombre(POR_CAMPO, capa.campo_npn, None, None)
+            modo = POR_UNIDAD if self._modo_unidad else POR_CAMPO
+            self.cambiar_nombre(modo, capa.campo_npn, None, None)
 
     def cambiar_capa_agrupacion(self, nombre: str | None) -> None:
         """Lee la capa de agrupación (en segundo plano) y propone los campos del nombre."""
@@ -186,7 +204,17 @@ class ControladorMasivo:
         elif modo == POR_CAMPO and capa is not None and _campo(agrupacion):
             valores = capa.gdf[_campo(agrupacion)].dropna()
             ejemplo = nombre_archivo([valores.iloc[0]]) if not valores.empty else ""
+        elif modo == POR_UNIDAD and capa is not None:
+            plan, _ = plan_por_unidad(capa, self._campo_unidad(capa))
+            ejemplo = plan[0].nombre if plan else ""
         self._vista.mostrar_ejemplo(ejemplo)
+
+    def _campo_unidad(self, capa: CapaCargada) -> str | None:
+        """Campo de la unidad elegido en «Generador»; si aún no hay, el NPN detectado."""
+        try:
+            return self._configuracion()[1].campo_unidad or capa.campo_npn
+        except CroquisError:  # p. ej. una tolerancia a medio escribir
+            return capa.campo_npn
 
     def generar(
         self,
@@ -209,7 +237,19 @@ class ControladorMasivo:
             self._vista.mostrar_aviso("Formato", f"Elija un formato: {', '.join(FORMATOS_LOTE)}.")
             return
 
-        if modo == POR_CAPA:
+        motivo = "fuera de toda construcción"
+        if modo == POR_UNIDAD:
+            plan, sueltas = plan_por_unidad(capa, seleccion.campo_unidad)
+            if not plan:
+                self._vista.mostrar_aviso(
+                    "No hay unidades prediales",
+                    "Elija el campo de la unidad predial en la pestaña «Generador», sección "
+                    "«Propiedad horizontal».",
+                )
+                return
+            seleccion = dataclasses.replace(seleccion, por_unidad=True)
+            motivo = "sin unidad predial"
+        elif modo == POR_CAPA:
             grupos = self.estado.grupos
             if grupos is None or self.estado.nombre_grupos != _campo(agrupacion):
                 self._vista.mostrar_aviso(
@@ -232,6 +272,7 @@ class ControladorMasivo:
                 )
                 return
             plan, sueltas = plan_por_campo(capa, campo)
+            motivo = f"sin valor en «{campo}»"
 
         existentes = self._servicio.existentes(carpeta, formato)
         mensaje = f"Se generarán hasta {_plural(len(plan), 'imagen', 'imágenes')} {formato}"
@@ -259,6 +300,7 @@ class ControladorMasivo:
                 formato,
                 reportar,
                 self._cancelar.is_set,
+                motivo,
             ),
             self._al_terminar,
             self._fallo("No se pudo generar el lote"),
@@ -279,7 +321,8 @@ class ControladorMasivo:
         campo1, campo2 = _sugerir_nombre(grupos)
         campos = [c for c in grupos.columns if c != grupos.geometry.name]
         self._vista.configurar_nombre(campos, campo1, campo2)
-        self.cambiar_nombre(POR_CAPA, nombre, campo1, campo2)
+        self.cambiar_nombre(POR_UNIDAD if self._modo_unidad else POR_CAPA, nombre, campo1, campo2)
+        self._modo_unidad = False
         self._vista.mostrar_estado(
             f"«{nombre}»: {_plural(len(grupos), 'construcción', 'construcciones')} "
             "(una imagen por cada una)."
@@ -296,14 +339,18 @@ class ControladorMasivo:
         self._vista.mostrar_progreso(None)
         lineas = [
             f"{_plural(resultado.imagenes, 'imagen generada', 'imágenes generadas')}"
-            f" ({resultado.con_informalidades} con informalidades)."
+            + (
+                f" ({resultado.con_informalidades} con informalidades)."
+                if resultado.con_informalidades
+                else "."
+            )
         ]
         if resultado.omitidos:
             lineas.append(f"{_plural(resultado.omitidos, 'grupo', 'grupos')} sin nada que dibujar.")
         if resultado.unidades_sueltas:
             n = resultado.unidades_sueltas
             lineas.append(
-                f"{_plural(n, 'polígono', 'polígonos')} fuera de toda construcción: "
+                f"{_plural(n, 'polígono', 'polígonos')} {resultado.motivo_sueltas}: "
                 f"{'no se dibujó' if n == 1 else 'no se dibujaron'} (vea el resumen)."
             )
         if resultado.errores:

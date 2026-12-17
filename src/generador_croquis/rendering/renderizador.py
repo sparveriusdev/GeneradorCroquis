@@ -3,6 +3,9 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v2.8.0 | 2026-12-17 | Unidades prediales: título «UNIDAD PREDIAL 0001» con
+#          |            | predio, torre y piso; leyenda de la referencia según
+#          |            | el caso (resto del piso / unidades vecinas).
 #   v2.7.0 | 2026-11-20 | Croquis de informalidades: título «Informalidad
 #          |            | P001», construcción formal cercana en gris (sin
 #          |            | cotas, con su entrada en las convenciones) y la
@@ -77,7 +80,13 @@ from matplotlib.ticker import MaxNLocator
 from shapely.ops import unary_union
 
 from generador_croquis.config import ParametrosCotas, TemaCroquis
-from generador_croquis.domain.models import Construccion, GrupoPiso, Lado, OpcionesAcotado
+from generador_croquis.domain.models import (
+    Construccion,
+    GrupoPiso,
+    Lado,
+    OpcionesAcotado,
+    texto_piso,
+)
 from generador_croquis.rendering.colocacion import ColocadorEtiquetas
 from generador_croquis.rendering.coordenadas import FormatoCoordenadas
 from generador_croquis.services.geometria import calcular_lados, poligonos_de
@@ -236,7 +245,7 @@ class RenderizadorMatplotlib:
         return etiqueta, cotas
 
     def _dibujar_referencia(self, ax: Axes, c: Construccion) -> None:
-        """Construcción formal bajo una informalidad: en gris, debajo de todo y sin cotas."""
+        """Contexto (formal cercana, resto del piso…): en gris, debajo de todo y sin cotas."""
         t = self._tema
         for poly in c.referencia:
             for parte in poligonos_de(poly):
@@ -256,7 +265,8 @@ class RenderizadorMatplotlib:
             # Piso de la unidad: color fijo por nivel (piso 1 azul, piso 2 verde…).
             # Total de pisos o sin pisos: colores por orden (una sola unidad, el primero).
             por_piso = c.pisos_por_ubicacion and grupo.piso is not None
-            indice = (grupo.piso - 1) if por_piso else (grupo.orden - 1)
+            # Los sótanos (< 0) toman la paleta desde el final: no repiten el color del piso 1.
+            indice = (grupo.piso - 1 + (grupo.piso < 0)) if por_piso else (grupo.orden - 1)
             par = (
                 t.paleta_borde[indice % len(t.paleta_borde)],
                 t.paleta_relleno[indice % len(t.paleta_relleno)],
@@ -324,7 +334,7 @@ class RenderizadorMatplotlib:
                     facecolor=t.relleno_referencia,
                     edgecolor=t.color_referencia,
                     linewidth=1.0,
-                    label="Formal de referencia\n(sin cotas)",
+                    label=f"{c.texto_referencia}\n(sin cotas)",
                 )
             )
         leyenda = ax.legend(
@@ -469,7 +479,14 @@ class RenderizadorMatplotlib:
 
     def _configurar_ejes(self, ax: Axes, c: Construccion) -> None:
         t = self._tema
-        titulo = [f"Construcción: {c.identificador}"]
+        titulo = [] if c.unidad else [f"Construcción: {c.identificador}"]
+        if c.unidad:
+            if c.unidad.terreno:
+                titulo.append(f"Predio {c.unidad.terreno}")
+            if c.unidad.torre:
+                titulo.append(f"Torre {c.unidad.torre}")
+            if c.pisos is None and c.unidad.piso:  # sin campo de pisos: el del NPN
+                titulo.append(texto_piso(c.unidad.piso))
         if c.pisos is not None:
             titulo.append(c.descripcion_pisos)
         if c.num_partes > 1:
@@ -477,6 +494,8 @@ class RenderizadorMatplotlib:
         texto_titulo = "  |  ".join(titulo)
         if c.es_informal:  # en su propia línea: el título no se sale del croquis
             texto_titulo = f"INFORMALIDAD {c.predio_informal}\n{texto_titulo}"
+        elif c.unidad:
+            texto_titulo = f"UNIDAD PREDIAL {c.identificador}\n{texto_titulo}".rstrip()
         ax.set_title(
             texto_titulo,
             fontsize=9,

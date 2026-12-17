@@ -4,6 +4,9 @@ Archivo  : docs/MANUAL_DE_USO.md
 Proyecto : Generador de Croquis
 ------------------------------------------------------------------------------
 CHANGELOG (versión interna del documento)
+  v1.12.0 | 2026-12-17 | Versión 1.8.0: un croquis por unidad predial
+          |            | (propiedad horizontal y condominios), también en
+          |            | Masivo; capturas nuevas.
   v1.11.0 | 2026-12-04 | Versión 1.7.0: dominio del uso para capas
           |            | exportadas sin dominios (incluido o desde un CSV).
   v1.10.0 | 2026-12-04 | Versión 1.6.0: nueva sección «Croquis en lote
@@ -44,7 +47,7 @@ CHANGELOG (versión interna del documento)
 -->
 # Manual de uso — Generador de Croquis
 
-> Corresponde a la versión **1.7.0** de la aplicación.
+> Corresponde a la versión **1.8.0** de la aplicación.
 
 ## Contenido
 
@@ -148,7 +151,7 @@ El valor debe coincidir con el que aparece en `SHA256SUMS.txt`.
 | **Identificador** | Agrupa los polígonos que forman una misma construcción. | `id`, `cod`, `codigo`, `code`, `id_construccion`, `predio`, `lote`, `ficha`, `npn`, `matricula`, `objectid`… |
 | **Pisos** | Número de pisos que se muestra en el croquis. | `pisos`, `piso`, `niveles`, `floors`, `num_pisos`, `nro_pisos`, `plantas`… |
 | **Uso** | Uso de cada unidad, que se muestra en las convenciones. | `uso`, `uso_construccion`, `uso_unidad`, `destino`, `destinacion`, `use`… |
-| **Número predial (NPN)** | Detecta las informalidades (no se elige en la interfaz). | `CODIGO_UNIDAD_CONSTRUCCION`, `CODIGO_CONSTRUCCION`, `TERRENO_CODIGO`, `npn`… o cualquier campo con códigos de 30 caracteres |
+| **Número predial (NPN)** | Detecta las informalidades y las unidades prediales. | `CODIGO_UNIDAD_CONSTRUCCION`, `CODIGO_CONSTRUCCION`, `TERRENO_CODIGO`, `npn`… o cualquier campo con códigos de 30 caracteres |
 
 Los nombres se reconocen sin distinguir mayúsculas y también como parte de un nombre más largo
 (por ejemplo `COD_CONST` o `NUM_PISOS`). Si no se detectan, se eligen a mano en la lista.
@@ -159,7 +162,7 @@ Los nombres se reconocen sin distinguir mayúsculas y también como parte de un 
 
 ## 4. Generar croquis paso a paso
 
-La ventana tiene tres pestañas: **Generador**, **Ayuda** (este manual) y **Acerca de**. En la
+La ventana tiene cuatro pestañas: **Generador**, **Masivo** (croquis en lote), **Ayuda** (este manual) y **Acerca de**. En la
 pestaña **Generador** el trabajo se hace en tres pasos, de arriba abajo, y la **barra de estado**
 inferior indica siempre qué hacer a continuación.
 
@@ -179,6 +182,10 @@ inferior indica siempre qué hacer a continuación.
      |---|---|---|
      | **Piso de la unidad** | `PLANTA_UBICACION`, `nivel`, `piso` | Cada unidad con el color de su piso (piso 1 azul, piso 2 verde…), leyenda de convenciones **aunque el croquis tenga una sola unidad** y título «Piso 2» o «Pisos 1, 2». |
      | **Total de pisos** | `NUMERO_PISOS`, `pisos`, `niveles` | El total se muestra en el título («3 pisos»); los colores siguen el orden de las unidades. |
+
+     Con **Piso de la unidad**, los valores **90 a 99 son sótanos**: 99 es «Sótano 1», 98 es
+     «Sótano 2», y así hasta el 90. Van por debajo del piso 1. Con **Total de pisos** no se
+     aplica esta regla.
 
      En capas LADM-COL de unidades de construcción, el programa propone `PLANTA_UBICACION`
      con **Piso de la unidad** (no `ALTURA`, que es la altura en metros). Para ver juntas todas las unidades de una construcción, agrupe por un código
@@ -231,6 +238,38 @@ inferior indica siempre qué hacer a continuación.
      capa no tiene informalidades, la casilla queda desactivada.
 
      ![Ejemplo con informalidad](img/ejemplo_informalidad.png)
+   - *Propiedad horizontal*: en un edificio con reglamento de propiedad horizontal (RPH), o en
+     un condominio, cada apartamento, local o casa es una **unidad predial**. El programa las
+     detecta por el NPN y marca la casilla **Un croquis por unidad predial**:
+
+     ![Opción de propiedad horizontal](img/opcion_propiedad_horizontal.png)
+
+     | Posiciones del NPN | Significado |
+     |---|---|
+     | 22 | `9` = propiedad horizontal; `8` = condominio |
+     | 23 y 24 | Torre o edificio |
+     | 25 y 26 | Piso (99 = sótano 1, 98 = sótano 2…) |
+     | 27 a 30 | Número de la unidad predial (`0000` = zona común) |
+
+     - **Marcada:** cada unidad tiene su croquis, con el título **UNIDAD PREDIAL 0001**, su
+       predio, torre y piso, y sus cotas. Si una unidad está dibujada en varios polígonos con
+       el mismo NPN (un dúplex, un garaje), van juntos. En **gris y sin cotas** se dibuja el
+       **resto de su piso** en la misma torre, con las zonas comunes si la capa las tiene; en
+       un condominio, las **unidades vecinas** (a menos de 5 m o, si no hay, la más cercana).
+       Si la unidad está sola en su piso, no hay nada en gris.
+     - **Desmarcada:** los polígonos se agrupan por el identificador, como cualquier
+       construcción.
+
+     Los polígonos que no son de propiedad horizontal se dibujan como siempre. Las zonas
+     comunes no tienen croquis propio.
+
+     **Campo de la unidad**: se propone el campo con el NPN. Si su capa trae el número de la
+     unidad en otro campo (por ejemplo, `APTO` con `301`), elíjalo en la lista: cada valor
+     distinto es una unidad y los polígonos sin valor se toman como zonas comunes.
+
+     El piso sale del campo *Pisos* si indica el **piso de la unidad**; si no, del NPN.
+
+     ![Ejemplo de unidad predial](img/ejemplo_unidad_predial.png)
    - *Acotado*: con **Acotar solo vértices principales** activado (recomendado), los vértices
      de ajuste que se apartan menos que la **tolerancia** (0,15 m por defecto) de la recta
      entre esquinas no se acotan: el lado se mide de esquina a esquina, sumando sus tramos.
@@ -313,7 +352,8 @@ navegador.
 | Elemento | Significado |
 |---|---|
 | Título **INFORMALIDAD P001** (naranja) | Croquis adicional de una informalidad: el número es el de su predio en el NPN. |
-| Zona gris sin cotas | Construcción formal cercana a la informalidad, como referencia. Aparece en las convenciones como «Formal de referencia». |
+| Título **UNIDAD PREDIAL 0001** | Croquis de una unidad de propiedad horizontal o condominio: las 4 últimas posiciones de su NPN. Debajo, su predio, torre y piso. |
+| Zona gris sin cotas | Solo es una referencia. Las convenciones dicen qué es: «Formal de referencia» (en una informalidad), «Resto del piso» o «Unidades vecinas» (en una unidad predial). |
 | Título `Construcción: X  \|  3 pisos  \|  M partes` | Identificador, pisos («3 pisos» si el campo es el total; «Piso 2» o «Pisos 1, 2» si es el piso de cada unidad) y número de polígonos que la forman. |
 | Etiqueta naranja con línea guía | Identificador y pisos. Se coloca **fuera** de la construcción, en un hueco libre de cotas, y la línea termina en un punto (•) dentro de la construcción. Si no hay espacio afuera, queda adentro. Los códigos largos se parten en varias líneas; el código completo está en el título. Puede moverla en la vista previa. |
 | Cotas (`10.00 m`) | Longitud de cada lado del contorno exterior entre vértices principales, en metros, con dos decimales. Si el lado tiene vértices de ajuste, es la **suma de sus tramos**. |
@@ -366,6 +406,10 @@ construcción** en una carpeta, con un nombre de archivo tomado de los datos (po
      que caen dentro de él. El programa propone la capa de construcciones.
    - **Valor de un campo de la capa de unidades** (por ejemplo, en un Shapefile): los
      polígonos con el mismo valor van en la misma imagen, que se nombra con ese valor.
+   - **Unidad predial (propiedad horizontal)**: una imagen por unidad, nombrada con su NPN. Usa
+     el **Campo de la unidad** de *Generador*, aunque su casilla no esté marcada. Se propone
+     cuando toda la capa es de propiedad horizontal o condominio; los polígonos que no lo son
+     quedan sin dibujar en este modo. Para dibujarlo todo, use uno de los otros modos.
 3. **Nombre de los archivos**: uno o dos campos de la capa de construcciones, unidos con guion
    bajo. Se proponen `CODIGO_CONSTRUCCION` y `ETIQUETA`; debajo se ve un ejemplo. Si dos
    construcciones dan el mismo nombre, la segunda se guarda como `…_2`.
@@ -382,13 +426,13 @@ construcción formal cercana en gris (de toda la capa, no solo de esa construcci
 desmarcado, una construcción que solo tiene informalidades no genera imagen.
 
 Al terminar, en la carpeta queda **`resumen_croquis.csv`** (se abre con Excel), con una fila
-por imagen (tipo formal, informal o mixta, número de croquis y de polígonos) y otra por cada
+por imagen (tipo formal, informal, mixta o unidad predial, número de croquis y de polígonos) y otra por cada
 cosa que **no** se dibujó:
 
 | Tipo | Significa |
 |---|---|
 | `omitido` | La construcción no tiene unidades dentro, o solo tiene informalidades y no se pidió su croquis. |
-| `suelta` | Un polígono de unidades que no cae en ninguna construcción (revíselo en la GDB). |
+| `suelta` | Un polígono que no cae en ninguna construcción (revíselo en la GDB), que no tiene valor en el campo elegido o, en el modo **Unidad predial**, que no es una unidad. |
 | `error` | No se pudo dibujar esa construcción; el lote sigue con las demás. |
 
 ## 8. Actualizar el programa
@@ -418,6 +462,7 @@ cada versión.
 | Las medidas no parecen metros | La capa no tiene CRS (falta `.prj`). | Asigne el sistema de coordenadas en QGIS/ArcGIS y vuelva a exportar. |
 | Las convenciones muestran números (`11`, `93`) en lugar del uso | La capa se exportó sin dominios. | Al abrirla, elija **Dominio de usos LADM-COL incluido** o cargue su CSV de dominio. |
 | En *Masivo* no aparece la opción «Construcción de otra capa» | El archivo es un Shapefile o la GDB tiene una sola capa. | Use **Valor de un campo**, o abra una GDB con la capa de construcciones. |
+| La casilla **Un croquis por unidad predial** está desactivada | El NPN no tiene un `9` u `8` en la posición 22, o sus 4 últimas posiciones son `0000`. | Elija en **Campo de la unidad** el campo con el número de la unidad, o corrija el NPN en la capa. |
 | El lote avisa de polígonos «fuera de toda construcción» | Hay unidades sin una construcción que las contenga. | Vea las filas `suelta` de `resumen_croquis.csv` y corrija la GDB. |
 | Hay un croquis por polígono en lugar de por construcción | El campo identificador está en `(ninguno)` o no es el correcto. | Elija el campo que identifica cada construcción. |
 | *"No se pudo conectar con GitHub"* | Sin internet, proxy o firewall. | Revise la conexión o descargue manualmente desde la página de Releases. |

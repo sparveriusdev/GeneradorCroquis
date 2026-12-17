@@ -3,6 +3,11 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.10.0 | 2026-12-17 | Propiedad horizontal: CapaCargada.unidades() (por
+#           |            | polígono) y su conteo; Construccion.unidad y texto
+#           |            | de la referencia; SeleccionCampos.campo_unidad y
+#           |            | por_unidad; motivo de los polígonos sueltos del lote.
+#           |            | texto_piso(): «Sótano 1» para los niveles negativos.
 #   v1.9.0 | 2026-12-04 | CapaCargada.dominios_externos (campo → origen del
 #          |            | dominio aplicado por el usuario); ResumenCapa lo
 #          |            | muestra y abrevia la lista de predios informales.
@@ -60,7 +65,13 @@ from shapely.ops import unary_union
 
 from generador_croquis.config import ID_VACIO, TOLERANCIA_MAXIMA, TOLERANCIA_PRINCIPALES
 from generador_croquis.domain.exceptions import OpcionInvalidaError
-from generador_croquis.domain.npn import predio_informal
+from generador_croquis.domain.npn import (
+    UnidadPredial,
+    es_npn,
+    predio_informal,
+    unidad_por_numero,
+    unidad_predial,
+)
 from generador_croquis.domain.version import Version
 
 if TYPE_CHECKING:
@@ -77,9 +88,14 @@ class SignificadoPisos(StrEnum):
     TOTAL = "total"  # número total de pisos de la construcción (p. ej. NUMERO_PISOS)
 
 
+def texto_piso(nivel: int) -> str:
+    """«Piso 2», o «Sótano 1» para el nivel -1."""
+    return f"Sótano {-nivel}" if nivel < 0 else f"Piso {nivel}"
+
+
 def _texto_pisos(valor: int, significado: SignificadoPisos) -> str:
     if significado is SignificadoPisos.UBICACION:
-        return f"Piso {valor}"
+        return texto_piso(valor)
     return f"{valor} piso{'s' if valor != 1 else ''}"
 
 
@@ -150,12 +166,26 @@ class Construccion:
     usos_partes: tuple[str | None, ...] = ()
     # Informalidad: número de su predio (p. ej. «P001»); None = construcción formal.
     predio_informal: str | None = None
-    # Construcción formal cercana, dibujada en gris como referencia (sin cotas).
+    # Lo que se dibuja en gris como referencia, sin cotas: la construcción formal cercana a
+    # una informalidad o el resto del piso de una unidad predial.
     referencia: tuple[Polygon | MultiPolygon, ...] = ()
+    # Unidad predial (propiedad horizontal o condominio); None = construcción completa.
+    unidad: UnidadPredial | None = None
 
     @property
     def es_informal(self) -> bool:
         return self.predio_informal is not None
+
+    @property
+    def es_unidad(self) -> bool:
+        return self.unidad is not None
+
+    @property
+    def texto_referencia(self) -> str:
+        """Qué es lo dibujado en gris, para la leyenda."""
+        if self.unidad is None:
+            return "Formal de referencia"
+        return "Unidades vecinas" if self.unidad.condominio else "Resto del piso"
 
     @property
     def con_uso(self) -> bool:
@@ -241,6 +271,8 @@ class Construccion:
         niveles = sorted({p for p in self.pisos_partes if p is not None})
         if len(niveles) == 1:
             return _texto_pisos(niveles[0], SignificadoPisos.UBICACION)
+        if niveles[0] < 0:
+            return ", ".join(texto_piso(n) for n in niveles)
         return "Pisos " + ", ".join(str(n) for n in niveles)
 
 
@@ -275,6 +307,14 @@ class SeleccionCampos:
     campo_uso: str | None = None
     # Croquis adicional para cada informalidad (si no, las informalidades no se dibujan).
     incluir_informales: bool = False
+    # Campo con la unidad predial: un NPN o un campo que solo trae su número.
+    campo_unidad: str | None = None
+    por_unidad: bool = False  # un croquis por unidad predial
+
+    @property
+    def unidad_activa(self) -> str | None:
+        """Campo de la unidad predial si se pidió un croquis por unidad."""
+        return self.campo_unidad if self.por_unidad else None
 
 
 def codigo_texto(valor: object) -> str | None:
@@ -346,6 +386,46 @@ class CapaCargada:
     def nombres_predios_informales(self) -> list[str]:
         return sorted(self.predios_informales.dropna().unique())
 
+    def unidades(self, campo: str | None) -> pd.Series:
+        """Por polígono, su UnidadPredial (unidad o zona común) o None si no es de PH.
+
+        ``campo`` puede ser un NPN o un campo que solo trae el número de la unidad. Un predio
+        sin ninguna unidad numerada se dibuja como cualquier construcción.
+        """
+        cache = self.__dict__.setdefault("_unidades", {})  # se consulta por cada imagen del lote
+        if campo in cache:
+            return cache[campo]
+        indice = self.gdf.index
+        if not campo or campo not in self.gdf.columns:
+            valores: list[UnidadPredial | None] = [None] * len(indice)
+        else:
+            columna = self.gdf[campo]
+            con_valor = columna.dropna()
+            if len(con_valor) and con_valor.map(es_npn).mean() >= 0.5:
+                valores = [unidad_predial(v) for v in columna]
+            else:
+                npns = (
+                    self.gdf[self.campo_npn]
+                    if self.campo_npn in self.gdf.columns
+                    else [None] * len(indice)
+                )
+                valores = [
+                    unidad_por_numero(codigo_texto(v), n)
+                    for v, n in zip(columna, npns, strict=True)
+                ]
+            con_unidades = {u.predio for u in valores if u and not u.es_comun}
+            valores = [u if u and u.predio in con_unidades else None for u in valores]
+        cache[campo] = pd.Series(valores, index=indice, dtype=object)
+        return cache[campo]
+
+    def contar_unidades(self, campo: str | None) -> tuple[int, int]:
+        """(unidades prediales, polígonos de zonas comunes)."""
+        unidades = self.unidades(campo).dropna()
+        return (
+            len({u.codigo for u in unidades if not u.es_comun}),
+            sum(u.es_comun for u in unidades),
+        )
+
     def claves(self, campo_id: str | None) -> pd.Series:
         """Clave de agrupación de cada polígono: su identificador, o su posición si no hay."""
         if campo_id and campo_id in self.gdf.columns:
@@ -368,14 +448,19 @@ class CapaCargada:
     def num_poligonos(self) -> int:
         return len(self.gdf)
 
-    def contar_construcciones(self, campo_id: str | None, informales: bool = True) -> int:
-        """Croquis que se dibujarán: formales y, si se piden, informales (por separado)."""
+    def contar_construcciones(
+        self, campo_id: str | None, informales: bool = True, campo_unidad: str | None = None
+    ) -> int:
+        """Croquis que se dibujarán: formales y, si se piden, informales (por separado).
+
+        Con ``campo_unidad``, las construcciones en propiedad horizontal cuentan por unidad.
+        """
         tabla = pd.DataFrame(
             {"predio": self.predios_informales.fillna(""), "clave": self.claves(campo_id)}
-        )
+        )[self.unidades(campo_unidad).isna()]
         if not informales:
             tabla = tabla[tabla["predio"] == ""]
-        return len(tabla.drop_duplicates())
+        return len(tabla.drop_duplicates()) + self.contar_unidades(campo_unidad)[0]
 
 
 @dataclass(frozen=True)
@@ -429,6 +514,12 @@ class ResumenCapa:
             predios = f"predio{'s' if len(nombres) > 1 else ''} {lista}"
             poligonos = "polígono" if capa.num_informales == 1 else "polígonos"
             filas.append(("Informalidades", f"{capa.num_informales} {poligonos} ({predios})"))
+        unidades, comunes = capa.contar_unidades(capa.campo_npn)
+        if unidades:
+            texto = "1 unidad predial" if unidades == 1 else f"{unidades} unidades prediales"
+            if comunes:
+                texto += f" y {comunes} de zonas comunes"
+            filas.append(("Propiedad horizontal", texto))
         return [
             *filas,
             ("Sistema de coordenadas", crs.to_string() if crs is not None else "Sin definir"),
@@ -453,6 +544,7 @@ class ResultadoLote:
     con_informalidades: int  # imágenes con al menos un croquis de informalidad
     omitidos: int  # grupos sin nada que dibujar
     unidades_sueltas: int  # polígonos que no caen en ningún grupo
+    motivo_sueltas: str = "fuera de toda construcción"
     errores: tuple[str, ...] = ()
     cancelado: bool = False
     resumen: Path | None = None

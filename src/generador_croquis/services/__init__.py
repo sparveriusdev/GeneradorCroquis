@@ -3,6 +3,7 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.8.0 | 2026-12-17 | Exporta agrupar_unidades.
 #   v1.7.0 | 2026-12-04 | Exporta las funciones de dominios aplicados.
 #   v1.6.0 | 2026-12-04 | Exporta ServicioLote.
 #   v1.5.0 | 2026-11-20 | Exporta detectar_campo_npn.
@@ -16,7 +17,7 @@
 """Lógica de negocio: geometría, detección de campos, preparación y agrupación."""
 
 from generador_croquis.services.actualizaciones import ServicioActualizaciones
-from generador_croquis.services.agrupacion import agrupar_construcciones
+from generador_croquis.services.agrupacion import agrupar_construcciones, agrupar_unidades
 from generador_croquis.services.deteccion_campos import (
     detectar_campo,
     detectar_campo_id,
@@ -44,6 +45,7 @@ __all__ = [
     "ServicioCroquis",
     "ServicioLote",
     "agrupar_construcciones",
+    "agrupar_unidades",
     "aplicar_dominio",
     "calcular_lados",
     "codigos_sin_dominio",

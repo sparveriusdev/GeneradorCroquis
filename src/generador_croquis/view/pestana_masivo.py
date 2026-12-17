@@ -3,6 +3,8 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.1.0 | 2026-12-17 | Modo «Unidad predial» (propiedad horizontal). Solo se
+#          |            | ven los controles del modo elegido.
 #   v1.0.0 | 2026-12-04 | Creación. Pestaña «Masivo»: una imagen por
 #          |            | construcción (otra capa del archivo) o por valor de
 #          |            | un campo, nombre con uno o dos campos, carpeta,
@@ -18,12 +20,14 @@ from tkinter import filedialog, messagebox, ttk
 from typing import TYPE_CHECKING
 
 from generador_croquis.config import ARCHIVO_RESUMEN_LOTE, FORMATOS_LOTE, OPCION_NINGUNO
-from generador_croquis.controller.masivo import POR_CAMPO, POR_CAPA, SIN_CAPA
+from generador_croquis.controller.masivo import POR_CAMPO, POR_CAPA, POR_UNIDAD, SIN_CAPA
 from generador_croquis.view.componentes import CampoSeleccion, PaginaDesplazable, Tarjeta
 from generador_croquis.view.estilos import TemaMaterial
 
 if TYPE_CHECKING:
     from generador_croquis.controller.masivo import ControladorMasivo
+
+AYUDA_UNIDADES = "Nombrada con su NPN. El campo se elige en «Generador»."
 
 
 class PestanaMasivo(PaginaDesplazable):
@@ -39,6 +43,7 @@ class PestanaMasivo(PaginaDesplazable):
         self.modo = tk.StringVar(value=POR_CAPA)
         self.capa_agrupacion = tk.StringVar()
         self.campo_agrupacion = tk.StringVar()
+        self.info_unidades = tk.StringVar(value=AYUDA_UNIDADES)
         self.campo_nombre1 = tk.StringVar()
         self.campo_nombre2 = tk.StringVar()
         self.ejemplo = tk.StringVar()
@@ -97,7 +102,7 @@ class PestanaMasivo(PaginaDesplazable):
             self.capa_agrupacion,
             ancho_ayuda=380,
         )
-        self.selector_capa.grid(row=1, column=0, sticky="ew", padx=(26, 0), pady=(6, 12))
+        self.selector_capa.grid(row=1, column=0, sticky="ew", padx=(26, 0), pady=(6, 0))
         self.selector_capa.combo.bind("<<ComboboxSelected>>", self._al_cambiar_capa)
         self.radio_campo = ttk.Radiobutton(
             cuerpo,
@@ -107,7 +112,7 @@ class PestanaMasivo(PaginaDesplazable):
             style="Card.TRadiobutton",
             command=self._al_cambiar_modo,
         )
-        self.radio_campo.grid(row=2, column=0, sticky="w")
+        self.radio_campo.grid(row=2, column=0, sticky="w", pady=(12, 0))
         self.selector_campo = CampoSeleccion(
             cuerpo,
             "Campo",
@@ -117,6 +122,24 @@ class PestanaMasivo(PaginaDesplazable):
         )
         self.selector_campo.grid(row=3, column=0, sticky="ew", padx=(26, 0), pady=(6, 0))
         self.selector_campo.combo.bind("<<ComboboxSelected>>", self._al_cambiar_nombre)
+
+        self.radio_unidad = ttk.Radiobutton(
+            cuerpo,
+            text="Unidad predial (propiedad horizontal)",
+            value=POR_UNIDAD,
+            variable=self.modo,
+            style="Card.TRadiobutton",
+            command=self._al_cambiar_modo,
+        )
+        self.radio_unidad.grid(row=4, column=0, sticky="w", pady=(12, 0))
+        self.ayuda_unidades = ttk.Label(
+            cuerpo,
+            textvariable=self.info_unidades,
+            style="Helper.TLabel",
+            wraplength=380,
+            justify="left",
+        )
+        self.ayuda_unidades.grid(row=5, column=0, sticky="w", padx=(26, 0), pady=(2, 0))
 
         # 3. Nombre de los archivos
         nombre = Tarjeta(
@@ -218,11 +241,19 @@ class PestanaMasivo(PaginaDesplazable):
         def estado(widget: tk.Misc, activo: bool) -> None:
             widget.state(["!disabled"] if activo else ["disabled"])
 
+        # Solo los controles del modo elegido: así «Generar lote» queda a la vista.
+        for widget, modo in (
+            (self.selector_capa, POR_CAPA),
+            (self.selector_campo, POR_CAMPO),
+            (self.ayuda_unidades, POR_UNIDAD),
+        ):
+            widget.grid() if self.modo.get() == modo else widget.grid_remove()
         estado(self.radio_capa, libre and hay_capas)
         estado(self.radio_campo, libre)
+        estado(self.radio_unidad, libre)
         for combo, activo in (
             (self.selector_capa.combo, por_capa and hay_capas),
-            (self.selector_campo.combo, not por_capa),
+            (self.selector_campo.combo, self.modo.get() == POR_CAMPO),
             (self.selector_nombre1.combo, por_capa),
             (self.selector_nombre2.combo, por_capa),
         ):
@@ -232,6 +263,11 @@ class PestanaMasivo(PaginaDesplazable):
         estado(self.btn_cancelar, self._ocupado)
 
     # ── eventos → controlador ────────────────────────────────────────────────
+
+    def al_mostrarse(self) -> None:
+        """El campo de la unidad pudo cambiar en «Generador»: se actualiza el ejemplo."""
+        if self._lista and self.modo.get() == POR_UNIDAD:
+            self._al_cambiar_nombre()
 
     def _al_cambiar_modo(self) -> None:
         self._actualizar_controles()
@@ -300,6 +336,15 @@ class PestanaMasivo(PaginaDesplazable):
         self.capa_agrupacion.set(capa or "")
         self.campo_agrupacion.set(campo or "")
         self.modo.set(POR_CAPA if capas else POR_CAMPO)
+        self._actualizar_controles()
+
+    def configurar_unidades(self, cantidad: int, sugerir: bool) -> None:
+        detectadas = (
+            f"{cantidad} detectada{'' if cantidad == 1 else 's'} en la capa. " if cantidad else ""
+        )
+        self.info_unidades.set(detectadas + AYUDA_UNIDADES)
+        if sugerir:
+            self.modo.set(POR_UNIDAD)
         self._actualizar_controles()
 
     def configurar_nombre(

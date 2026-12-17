@@ -3,6 +3,7 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.2.0 | 2026-12-17 | La vista falsa incluye las unidades prediales.
 #   v1.1.0 | 2026-12-04 | Referencia: formales a menos de 5 m o la más
 #          |            | cercana.
 #   v1.0.0 | 2026-11-20 | Creación. Informalidades (posición 22 del NPN = 2):
@@ -186,6 +187,12 @@ class Vista:
 
     def mostrar_informalidades(self, cantidad, detalle):
         self.informalidades = (cantidad, detalle)
+
+    def configurar_unidad(self, campos, campo):
+        self.campo_unidad = campo
+
+    def mostrar_unidades(self, cantidad, detalle):
+        self.unidades = (cantidad, detalle)
 
     def mostrar_estado(self, texto):
         self.estado = texto

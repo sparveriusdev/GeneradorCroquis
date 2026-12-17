@@ -3,6 +3,7 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.6.0 | 2026-12-17 | La vista falsa incluye las unidades prediales.
 #   v1.5.0 | 2026-12-04 | La vista falsa implementa pedir_archivo_csv.
 #   v1.4.0 | 2026-11-20 | La vista falsa implementa mostrar_informalidades.
 #   v1.3.0 | 2026-11-05 | Significado del campo de pisos (detección y envío).
@@ -68,6 +69,12 @@ class VistaFalsa:
 
     def mostrar_informalidades(self, cantidad, detalle):
         self.informalidades = (cantidad, detalle)
+
+    def configurar_unidad(self, campos, campo):
+        self.campo_unidad = campo
+
+    def mostrar_unidades(self, cantidad, detalle):
+        self.unidades = (cantidad, detalle)
 
     def pedir_archivo_csv(self):
         return None

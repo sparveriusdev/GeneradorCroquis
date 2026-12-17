@@ -4,6 +4,7 @@ Archivo  : CHANGELOG.md
 Proyecto : Generador de Croquis
 ------------------------------------------------------------------------------
 CHANGELOG (versión interna del documento)
+  v1.11.0 | 2026-12-17 | Añade la versión 1.8.0 (unidades prediales).
   v1.10.0 | 2026-12-04 | Añade la versión 1.7.0 (dominio del uso).
   v1.9.0 | 2026-12-04 | Añade la versión 1.6.0 (croquis en lote).
   v1.8.0 | 2026-11-20 | Añade la versión 1.5.0 (informalidades).
@@ -28,6 +29,27 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y versionado con [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
+
+## [1.8.0] - 2026-12-17
+
+Un croquis por cada unidad predial en propiedad horizontal y condominios.
+
+### Añadido
+- **Propiedad horizontal**: el programa detecta las unidades prediales por el NPN (un `9` o un
+  `8` en la posición 22 y el número de la unidad en las 4 últimas) y ofrece **Un croquis por
+  unidad predial**, marcado por defecto. Las partes con el mismo NPN van juntas.
+- Cada croquis lleva el título «UNIDAD PREDIAL 0001» con su predio, torre y piso, y las cotas
+  solo de esa unidad. En gris, sin cotas: el resto de su piso y las zonas comunes o, en un
+  condominio, las unidades vecinas.
+- **Campo de la unidad**: si la capa trae el número de la unidad en otro campo, se elige a mano.
+- *Masivo*: nuevo modo **Unidad predial**, una imagen por unidad nombrada con su NPN.
+- El *Resumen de la capa* indica las unidades prediales y las zonas comunes.
+- **Sótanos**: si el campo indica el piso de la unidad, los valores 90 a 99 se muestran como
+  sótanos (99 = «Sótano 1», 98 = «Sótano 2»…) y se ordenan por debajo del piso 1.
+
+### Cambiado
+- *Masivo* muestra solo los controles del modo elegido.
+- El aviso de polígonos sueltos del lote dice el motivo según el modo.
 
 ## [1.7.0] - 2026-12-04
 

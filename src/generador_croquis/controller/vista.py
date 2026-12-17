@@ -3,6 +3,8 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.6.0 | 2026-12-17 | configurar_unidad() y mostrar_unidades() (propiedad
+#          |            | horizontal).
 #   v1.5.0 | 2026-12-04 | pedir_archivo_csv(): dominio desde un CSV.
 #   v1.4.0 | 2026-11-20 | mostrar_informalidades: habilita la opción del
 #          |            | croquis adicional cuando la capa tiene informalidades.
@@ -63,6 +65,14 @@ class VistaCroquis(Protocol):
 
     def mostrar_informalidades(self, cantidad: int, detalle: str) -> None:
         """Con ``cantidad`` > 0 ofrece el croquis adicional; con 0 lo desactiva."""
+        ...
+
+    def configurar_unidad(self, campos: Sequence[str], campo: str | None) -> None:
+        """Campos entre los que se elige la unidad predial; ``campo`` es el detectado."""
+        ...
+
+    def mostrar_unidades(self, cantidad: int, detalle: str) -> None:
+        """Con ``cantidad`` > 0 ofrece un croquis por unidad predial; con 0 lo desactiva."""
         ...
 
     def pedir_archivo_csv(self) -> str | None:

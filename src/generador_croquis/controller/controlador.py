@@ -3,6 +3,9 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.8.0 | 2026-12-17 | Propiedad horizontal: detecta las unidades prediales
+#          |            | por el NPN o con el campo que elija el usuario
+#          |            | (cambiar_campo_unidad) y dibuja un croquis por unidad.
 #   v1.7.0 | 2026-12-04 | Capas sin dominio en el campo de uso: al abrir o al
 #          |            | cambiar el campo, ofrece aplicar el dominio de usos
 #          |            | incluido o uno desde un CSV.
@@ -117,6 +120,16 @@ def _detalle_informalidades(capa: CapaCargada) -> str:
     )
 
 
+def _detalle_unidades(capa: CapaCargada, campo: str | None) -> str:
+    unidades, comunes = capa.contar_unidades(campo)
+    if not unidades:
+        return f"«{campo}» no tiene unidades prediales." if campo else ""
+    detalle = f"{_plural(unidades, 'unidad predial', 'unidades prediales')} según «{campo}»"
+    if comunes:
+        detalle += f" y {_plural(comunes, 'polígono', 'polígonos')} de zonas comunes (solo en gris)"
+    return f"{detalle}."
+
+
 class ControladorCroquis:
     """Recibe eventos de la vista, invoca casos de uso y actualiza la vista."""
 
@@ -141,6 +154,8 @@ class ControladorCroquis:
         self._descartar_figura()
         self._vista.mostrar_resumen([], [])
         self._vista.mostrar_informalidades(0, "")
+        self._vista.configurar_unidad([], None)
+        self._vista.mostrar_unidades(0, "")
         self._vista.habilitar_generar(False)
         self._avisar(None)
 
@@ -160,6 +175,15 @@ class ControladorCroquis:
         if self.estado.capa is not None:
             self._ofrecer_dominio(_normalizar_campo(campo_uso))
 
+    def cambiar_campo_unidad(self, campo_unidad: str | None) -> None:
+        """Cuenta las unidades prediales del campo elegido y ofrece su croquis."""
+        capa = self.estado.capa
+        if capa is not None:
+            campo = _normalizar_campo(campo_unidad)
+            self._vista.mostrar_unidades(
+                capa.contar_unidades(campo)[0], _detalle_unidades(capa, campo)
+            )
+
     def suscribir(self, oyente: Callable[[CapaCargada | None], None]) -> None:
         """``oyente`` recibe la capa cada vez que se abre un archivo (None si falla)."""
         self._oyentes.append(oyente)
@@ -173,18 +197,23 @@ class ControladorCroquis:
         significado_pisos: str | SignificadoPisos = SignificadoPisos.TOTAL,
         campo_uso: str | None = None,
         incluir_informales: bool = False,
+        campo_unidad: str | None = None,
+        por_unidad: bool = False,
     ) -> tuple[CapaCargada, SeleccionCampos, OpcionesAcotado]:
         """Capa abierta y opciones elegidas. Lanza CroquisError si falta algo."""
         capa = self.estado.capa
         if capa is None:
             raise CroquisError("Primero abra un archivo de datos en la pestaña «Generador».")
         opciones = _opciones_acotado(solo_principales, tolerancia)
+        campo_unidad = _normalizar_campo(campo_unidad)
         seleccion = SeleccionCampos(
             _normalizar_campo(campo_id),
             _normalizar_campo(campo_pisos),
             SignificadoPisos(significado_pisos),
             _normalizar_campo(campo_uso),
             bool(incluir_informales) and capa.num_informales > 0,
+            campo_unidad,
+            bool(por_unidad) and capa.contar_unidades(campo_unidad)[0] > 0,
         )
         return capa, seleccion, opciones
 
@@ -197,6 +226,8 @@ class ControladorCroquis:
         significado_pisos: str | SignificadoPisos = SignificadoPisos.TOTAL,
         campo_uso: str | None = None,
         incluir_informales: bool = False,
+        campo_unidad: str | None = None,
+        por_unidad: bool = False,
     ) -> None:
         if self.estado.capa is None:
             self._vista.mostrar_aviso("Falta el archivo", "Primero abra un archivo de datos.")
@@ -210,6 +241,8 @@ class ControladorCroquis:
                 significado_pisos,
                 campo_uso,
                 incluir_informales,
+                campo_unidad,
+                por_unidad,
             )
         except OpcionInvalidaError as exc:
             self._vista.mostrar_aviso("Tolerancia no válida", str(exc))
@@ -231,9 +264,17 @@ class ControladorCroquis:
             self._vista.habilitar_guardar(True)
             total = self._servicio.croquis_generados
             mensaje = f"Listo: {_plural(total, 'croquis generado', 'croquis generados')}"
+            partes = []
+            if seleccion.por_unidad:
+                unidades = capa.contar_unidades(seleccion.campo_unidad)[0]
+                partes.append(f"{unidades} de unidades prediales")
             if seleccion.incluir_informales:
-                adicionales = total - capa.contar_construcciones(seleccion.campo_id, False)
-                mensaje += f" ({adicionales} de informalidades)"
+                adicionales = total - capa.contar_construcciones(
+                    seleccion.campo_id, False, seleccion.unidad_activa
+                )
+                partes.append(f"{adicionales} de informalidades")
+            if partes:
+                mensaje += f" ({', '.join(partes)})"
             mensaje += ". Use «Exportar imagen» para guardarlos."
             sin_espacio = self._servicio.cotas_sin_espacio
             if sin_espacio:
@@ -284,6 +325,9 @@ class ControladorCroquis:
         )
         self.cambiar_campo_pisos(pisos_sug)
         self._vista.mostrar_informalidades(capa.num_informales, _detalle_informalidades(capa))
+        campo_unidad = capa.campo_npn if capa.contar_unidades(capa.campo_npn)[0] else None
+        self._vista.configurar_unidad(capa.campos, campo_unidad)
+        self.cambiar_campo_unidad(campo_unidad)
         self._ofrecer_dominio(uso_sug, actualizar_resumen=False)
         capa, resumen = self.estado.capa, self.estado.resumen
         self._vista.mostrar_resumen(resumen.filas(), list(capa.avisos))
