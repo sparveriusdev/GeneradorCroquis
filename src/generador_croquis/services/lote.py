@@ -3,6 +3,7 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.2.0 | 2026-12-17 | La capa de agrupación puede venir de un GeoPackage.
 #   v1.1.0 | 2026-12-17 | plan_por_unidad(): una imagen por unidad predial,
 #          |            | nombrada con su NPN. En los demás modos, las unidades
 #          |            | prediales también salen si se pidieron. Motivo de los
@@ -142,7 +143,7 @@ class ServicioLote:
 
     @staticmethod
     def capas_agrupacion(capa: CapaCargada) -> list[str]:
-        """Otras capas del mismo archivo (GDB, también dentro de un .zip)."""
+        """Otras capas del mismo archivo (GDB o GeoPackage, también dentro de un .zip)."""
         if capa.origen is None:
             return []
         for paso in capa.origen.pasos:

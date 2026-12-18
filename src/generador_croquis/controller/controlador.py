@@ -3,6 +3,7 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.9.0 | 2026-12-17 | Mensaje inicial con GeoPackage.
 #   v1.8.0 | 2026-12-17 | Propiedad horizontal: detecta las unidades prediales
 #          |            | por el NPN o con el campo que elija el usuario
 #          |            | (cambiar_campo_unidad) y dibuja un croquis por unidad.
@@ -77,7 +78,7 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-MENSAJE_INICIAL = "Abra un Shapefile, un .zip o una carpeta GDB para comenzar."
+MENSAJE_INICIAL = "Abra un Shapefile, un GeoPackage, un .zip o una carpeta GDB para comenzar."
 OPCION_DOMINIO_CSV = "Cargar el dominio desde un archivo CSV…"
 OPCION_SIN_DOMINIO = "No aplicar (los croquis muestran los códigos)"
 

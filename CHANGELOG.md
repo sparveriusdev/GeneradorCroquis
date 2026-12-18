@@ -4,6 +4,7 @@ Archivo  : CHANGELOG.md
 Proyecto : Generador de Croquis
 ------------------------------------------------------------------------------
 CHANGELOG (versión interna del documento)
+  v1.12.0 | 2026-12-17 | Añade la versión 1.9.0 (GeoPackage).
   v1.11.0 | 2026-12-17 | Añade la versión 1.8.0 (unidades prediales).
   v1.10.0 | 2026-12-04 | Añade la versión 1.7.0 (dominio del uso).
   v1.9.0 | 2026-12-04 | Añade la versión 1.6.0 (croquis en lote).
@@ -29,6 +30,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y versionado con [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
+
+## [1.9.0] - 2026-12-17
+
+Soporte para GeoPackage.
+
+### Añadido
+- **GeoPackage (`.gpkg`)**: se abre con *Abrir archivo…*, o dentro de un `.zip`. Si tiene
+  varias capas, el programa pregunta cuál usar; las tablas sin geometría (por ejemplo, las de
+  dominios) no se ofrecen.
+- Los **dominios** del GeoPackage (los que escriben GDAL, QGIS y ArcGIS) se leen como los de
+  una GDB: `USO = 11` aparece como «(Residencial) Vivienda hasta 3 pisos». Una GDB convertida
+  con `ogr2ogr` conserva sus dominios.
+- *Masivo*: la capa de construcciones puede salir del mismo GeoPackage.
 
 ## [1.8.0] - 2026-12-17
 

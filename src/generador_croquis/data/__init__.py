@@ -3,6 +3,7 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.4.0 | 2026-12-17 | Exporta FuenteGpkg.
 #   v1.3.0 | 2026-12-04 | Exporta leer_dominio_csv.
 #   v1.2.0 | 2026-11-06 | Exporta leer_dominios y Dominios.
 #   v1.1.0 | 2026-11-05 | Exporta el transporte HTTP (TransporteUrllib).
@@ -15,6 +16,7 @@ from generador_croquis.data.dominios import Dominios, leer_dominio_csv, leer_dom
 from generador_croquis.data.fuentes import (
     FuenteDatos,
     FuenteGdb,
+    FuenteGpkg,
     FuenteShapefile,
     FuenteZip,
     LecturaFuente,
@@ -27,6 +29,7 @@ __all__ = [
     "Dominios",
     "FuenteDatos",
     "FuenteGdb",
+    "FuenteGpkg",
     "FuenteShapefile",
     "FuenteZip",
     "LectorCapas",

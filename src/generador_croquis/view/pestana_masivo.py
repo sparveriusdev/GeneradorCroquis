@@ -4,7 +4,8 @@
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
 #   v1.1.0 | 2026-12-17 | Modo «Unidad predial» (propiedad horizontal). Solo se
-#          |            | ven los controles del modo elegido.
+#          |            | ven los controles del modo elegido. La capa de
+#          |            | agrupación también puede venir de un GeoPackage.
 #   v1.0.0 | 2026-12-04 | Creación. Pestaña «Masivo»: una imagen por
 #          |            | construcción (otra capa del archivo) o por valor de
 #          |            | un campo, nombre con uno o dos campos, carpeta,
@@ -98,7 +99,7 @@ class PestanaMasivo(PaginaDesplazable):
             cuerpo,
             "Capa de construcciones",
             "Cada polígono de esta capa es una imagen, con las unidades que caen dentro. "
-            "Solo en GDB (también dentro de un .zip).",
+            "Solo en GDB o GeoPackage (también dentro de un .zip).",
             self.capa_agrupacion,
             ancho_ayuda=380,
         )

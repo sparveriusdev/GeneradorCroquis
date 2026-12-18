@@ -3,6 +3,9 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.3.0 | 2026-12-17 | FuenteGpkg: GeoPackage (.gpkg), también dentro de un
+#          |            | .zip; solo se ofrecen sus capas con geometría y se
+#          |            | leen sus dominios (gpkg_data_column_constraints).
 #   v1.2.0 | 2026-12-04 | TITULO_CAPA: el lote reconoce la elección de capa
 #          |            | para abrir otra capa del mismo archivo.
 #   v1.1.0 | 2026-11-06 | LecturaFuente lleva los dominios codificados de la
@@ -36,7 +39,7 @@ from typing import TYPE_CHECKING, Protocol
 import geopandas as gpd
 import pyogrio
 
-from generador_croquis.data.dominios import Dominios, leer_dominios
+from generador_croquis.data.dominios import Dominios, leer_dominios, leer_dominios_gpkg
 from generador_croquis.domain.exceptions import (
     ArchivoInvalidoError,
     OperacionCanceladaError,
@@ -55,7 +58,7 @@ class Selector(Protocol):
 @dataclass(frozen=True)
 class LecturaFuente:
     """Resultado crudo de leer una fuente: el GeoDataFrame, un nombre legible y los
-    dominios codificados de sus campos (solo en GDB; vacío en otros formatos)."""
+    dominios codificados de sus campos (GDB y GeoPackage; vacío en otros formatos)."""
 
     gdf: gpd.GeoDataFrame
     nombre: str
@@ -148,15 +151,51 @@ class FuenteGdb:
             ) from exc
 
 
-class FuenteZip:
-    """Archivo .zip que contiene shapefiles y/o File Geodatabases.
+class FuenteGpkg:
+    """GeoPackage (.gpkg): un archivo SQLite con una o varias capas."""
 
-    Delega la lectura real en :class:`FuenteGdb` y :class:`FuenteShapefile`.
+    def puede_abrir(self, ruta: Path) -> bool:
+        return ruta.is_file() and ruta.suffix.lower() == ".gpkg"
+
+    def leer(self, ruta: Path, selector: Selector) -> LecturaFuente:
+        capas = self.listar_capas(ruta)
+        if not capas:
+            raise ArchivoInvalidoError(
+                f"«{ruta.name}» no tiene capas con geometría (solo tablas de atributos)."
+            )
+        capa = elegir(selector, TITULO_CAPA, "Seleccione la capa a utilizar:", capas)
+        return LecturaFuente(
+            leer_capa(ruta, capa), f"{ruta.name} > {capa}", leer_dominios_gpkg(ruta, capa)
+        )
+
+    @staticmethod
+    def listar_capas(ruta: Path) -> list[str]:
+        """Capas con geometría; las tablas de atributos (p. ej. de dominios) no se ofrecen."""
+        try:
+            return [str(c[0]) for c in pyogrio.list_layers(ruta) if c[1] is not None]
+        except Exception as exc:
+            raise ArchivoInvalidoError(
+                f"No se pudo leer el GeoPackage: {exc}\n\n"
+                "Verifique que sea un archivo .gpkg válido y completo."
+            ) from exc
+
+
+class FuenteZip:
+    """Archivo .zip que contiene shapefiles, File Geodatabases y/o GeoPackages.
+
+    Delega la lectura real en :class:`FuenteGdb`, :class:`FuenteGpkg` y
+    :class:`FuenteShapefile`.
     """
 
-    def __init__(self, gdb: FuenteGdb | None = None, shp: FuenteShapefile | None = None):
+    def __init__(
+        self,
+        gdb: FuenteGdb | None = None,
+        shp: FuenteShapefile | None = None,
+        gpkg: FuenteGpkg | None = None,
+    ):
         self._gdb = gdb or FuenteGdb()
         self._shp = shp or FuenteShapefile()
+        self._gpkg = gpkg or FuenteGpkg()
 
     def puede_abrir(self, ruta: Path) -> bool:
         return ruta.is_file() and ruta.suffix.lower() == ".zip"
@@ -166,17 +205,17 @@ class FuenteZip:
         with tempfile.TemporaryDirectory(prefix="croquis_") as tmp:
             destino = Path(tmp)
             self._extraer(ruta, destino)
-            gdbs, shps, incompletos = self._buscar_contenido(destino)
+            gdbs, gpkgs, shps, incompletos = self._buscar_contenido(destino)
 
-            if not gdbs and not shps:
+            if not gdbs and not gpkgs and not shps:
                 detalle = (
                     f"\nShapefiles incompletos: {', '.join(incompletos)}" if incompletos else ""
                 )
                 raise ArchivoInvalidoError(
-                    "No se encontró ningún .shp ni .gdb válido dentro del .zip." + detalle
+                    "No se encontró ningún .shp, .gdb ni .gpkg válido dentro del .zip." + detalle
                 )
 
-            opciones = {p.relative_to(destino).as_posix(): p for p in (*gdbs, *shps)}
+            opciones = {p.relative_to(destino).as_posix(): p for p in (*gdbs, *gpkgs, *shps)}
             elegido = elegir(
                 selector,
                 "Seleccionar contenido",
@@ -184,7 +223,13 @@ class FuenteZip:
                 list(opciones),
             )
             ruta_interna = opciones[elegido]
-            fuente = self._gdb if ruta_interna in gdbs else self._shp
+            fuente: FuenteDatos = (
+                self._gdb
+                if ruta_interna in gdbs
+                else self._gpkg
+                if ruta_interna in gpkgs
+                else self._shp
+            )
             lectura = fuente.leer(ruta_interna, selector)
             nombre_interno = lectura.nombre.replace(ruta_interna.name, elegido, 1)
             return LecturaFuente(lectura.gdf, f"{ruta.name} > {nombre_interno}", lectura.dominios)
@@ -202,7 +247,9 @@ class FuenteZip:
             raise ArchivoInvalidoError("El archivo seleccionado no es un .zip válido.") from exc
 
     @staticmethod
-    def _buscar_contenido(raiz: Path) -> tuple[list[Path], list[Path], list[str]]:
+    def _buscar_contenido(
+        raiz: Path,
+    ) -> tuple[list[Path], list[Path], list[Path], list[str]]:
         def ignorado(p: Path) -> bool:
             return "__MACOSX" in p.parts or p.name.startswith("._")
 
@@ -210,6 +257,11 @@ class FuenteZip:
             p
             for p in raiz.rglob("*")
             if p.is_dir() and p.suffix.lower() == ".gdb" and not ignorado(p)
+        )
+        gpkgs = sorted(
+            p
+            for p in raiz.rglob("*")
+            if p.is_file() and p.suffix.lower() == ".gpkg" and not ignorado(p)
         )
         shps, incompletos = [], []
         for shp in sorted(raiz.rglob("*")):
@@ -222,4 +274,4 @@ class FuenteZip:
                 incompletos.append(problema)
             else:
                 shps.append(shp)
-        return gdbs, shps, incompletos
+        return gdbs, gpkgs, shps, incompletos

@@ -3,6 +3,8 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.2.0 | 2026-12-17 | leer_dominios_gpkg(): dominios de un GeoPackage
+#          |            | (restricciones «enum» de gpkg_data_column_constraints).
 #   v1.1.0 | 2026-12-04 | leer_dominio_csv(): dominio desde un CSV (código,
 #          |            | descripción), para capas exportadas sin dominios.
 #   v1.0.0 | 2026-11-06 | Creación. Lee los dominios de valores codificados de
@@ -22,6 +24,7 @@ from __future__ import annotations
 
 import csv
 import logging
+import sqlite3
 import xml.etree.ElementTree as ET
 from collections.abc import Iterable, Mapping
 from pathlib import Path
@@ -100,6 +103,37 @@ def leer_dominios(ruta: Path, capa: str) -> Dominios:
     except Exception as exc:  # GDB sin tabla de sistema o driver sin soporte: sin dominios
         log.info("No se pudieron leer los dominios de %s: %s", ruta, exc)
         return {}
+
+
+def leer_dominios_gpkg(ruta: Path, capa: str) -> Dominios:
+    """Dominios codificados de ``capa`` en un GeoPackage ({} si no hay).
+
+    Son las restricciones de tipo ``enum`` de la extensión de esquema (las que escriben GDAL,
+    QGIS y ArcGIS). Los códigos ``11.0`` se guardan como ``11``.
+    """
+    consulta = """
+        SELECT c.column_name, r.value, r.description
+        FROM gpkg_data_columns AS c
+        JOIN gpkg_data_column_constraints AS r ON r.constraint_name = c.constraint_name
+        WHERE lower(c.table_name) = lower(?) AND r.constraint_type = 'enum'
+    """
+    try:
+        with sqlite3.connect(f"{Path(ruta).resolve().as_uri()}?mode=ro", uri=True) as conexion:
+            filas = conexion.execute(consulta, (capa,)).fetchall()
+    except sqlite3.Error as exc:  # sin tablas de esquema: sin dominios
+        log.info("No se pudieron leer los dominios de %s: %s", ruta, exc)
+        return {}
+    dominios: dict[str, dict[str, str]] = {}
+    for campo, valor, descripcion in filas:
+        codigo = _codigo(valor)
+        if campo and codigo and descripcion:
+            dominios.setdefault(campo, {})[codigo] = str(descripcion).strip()
+    return dominios
+
+
+def _codigo(valor: object) -> str:
+    texto = str(valor).strip() if valor is not None else ""
+    return texto[:-2] if texto.endswith(".0") and texto[:-2].lstrip("-").isdigit() else texto
 
 
 def leer_dominio_csv(ruta: str | Path) -> dict[str, str]:

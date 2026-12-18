@@ -3,6 +3,7 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.1.0 | 2026-12-17 | Registra FuenteGpkg (.gpkg).
 #   v1.0.0 | 2026-11-05 | Creación. Repositorio que elige la fuente adecuada
 #          |            | para una ruta (registro de estrategias inyectable).
 # ==============================================================================
@@ -16,6 +17,7 @@ from pathlib import Path
 from generador_croquis.data.fuentes import (
     FuenteDatos,
     FuenteGdb,
+    FuenteGpkg,
     FuenteShapefile,
     FuenteZip,
     LecturaFuente,
@@ -29,7 +31,9 @@ class LectorCapas:
 
     def __init__(self, fuentes: Sequence[FuenteDatos] | None = None):
         self._fuentes: tuple[FuenteDatos, ...] = tuple(
-            fuentes if fuentes is not None else (FuenteZip(), FuenteShapefile(), FuenteGdb())
+            fuentes
+            if fuentes is not None
+            else (FuenteZip(), FuenteShapefile(), FuenteGpkg(), FuenteGdb())
         )
 
     def leer(self, ruta: str | Path, selector: Selector) -> LecturaFuente:
@@ -38,5 +42,5 @@ class LectorCapas:
             if fuente.puede_abrir(ruta):
                 return fuente.leer(ruta, selector)
         raise FormatoNoSoportadoError(
-            f"Formato no soportado: '{ruta.name}'.\nUse .zip, .shp o una carpeta .gdb"
+            f"Formato no soportado: '{ruta.name}'.\nUse .zip, .shp, .gpkg o una carpeta .gdb"
         )

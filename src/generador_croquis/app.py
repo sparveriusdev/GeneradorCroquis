@@ -3,6 +3,7 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.6.0 | 2026-12-17 | El argumento acepta también un .gpkg.
 #   v1.5.0 | 2026-12-04 | Pestaña «Masivo»: ServicioLote con su propio
 #          |            | renderizador y ControladorMasivo suscrito a la capa.
 #   v1.2.0 | 2026-11-05 | Registra la fuente Roboto y activa DPI-awareness
@@ -33,7 +34,7 @@ log = logging.getLogger(__name__)
 def _parsear_argumentos(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="generador-croquis", description=__app_name__)
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
-    parser.add_argument("archivo", nargs="?", help="Archivo .zip/.shp o carpeta .gdb a abrir")
+    parser.add_argument("archivo", nargs="?", help="Archivo .zip/.shp/.gpkg o carpeta .gdb a abrir")
     args, _desconocidos = parser.parse_known_args(argv)  # macOS puede añadir -psn_*
     return args
 

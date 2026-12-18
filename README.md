@@ -4,6 +4,7 @@ Archivo  : README.md
 Proyecto : Generador de Croquis
 ------------------------------------------------------------------------------
 CHANGELOG (versión interna del documento)
+  v2.9.0 | 2026-12-17 | 1.9.0: GeoPackage.
   v2.8.0 | 2026-12-17 | 1.8.0: un croquis por unidad predial.
   v2.7.0 | 2026-12-04 | 1.7.0: dominio del uso para capas sin dominios.
   v2.6.0 | 2026-12-04 | 1.6.0: pestaña «Masivo» (una imagen por
@@ -75,12 +76,12 @@ con la medida de cada lado, el área, el perímetro y el número de pisos.
 
 | | |
 |---|---|
-| 📂 **Múltiples formatos** | `.shp`, `.zip` (con shapefiles o `.gdb` en cualquier subcarpeta) y carpetas File Geodatabase. Si hay varias capas, el programa pregunta cuál usar. |
+| 📂 **Múltiples formatos** | `.shp`, GeoPackage (`.gpkg`), `.zip` (con shapefiles, `.gpkg` o `.gdb` en cualquier subcarpeta) y carpetas File Geodatabase. Si hay varias capas, el programa pregunta cuál usar. |
 | 🧠 **Detección automática** | Reconoce los campos de identificador (`codigo`, `npn`, `predio`, `objectid`…), de pisos (`pisos`, `niveles`, `floors`…) y de uso (`uso`, `destino`…). |
 | 🧱 **Agrupación inteligente** | Los polígonos con el mismo identificador forman una sola construcción, con todas sus partes. |
 | 📏 **Acotado inteligente** | Solo se acotan los **vértices principales**: los de ajuste se agrupan y el lado mide la suma de sus tramos (tolerancia ajustable). |
 | 🎨 **Un piso, un color** | Cada piso tiene siempre su color, y sus cotas también; un lado común se acota una vez, con el color del piso más alto. |
-| 🏠 **Uso en las convenciones** | Elija el campo de uso (p. ej. `USO`) y cada piso muestra el uso de sus unidades. En una GDB se lee el dominio: `11` → «(Residencial) Vivienda hasta 3 pisos». Si la capa se exportó sin dominios, ofrece aplicar el de usos LADM-COL incluido o uno desde un CSV. |
+| 🏠 **Uso en las convenciones** | Elija el campo de uso (p. ej. `USO`) y cada piso muestra el uso de sus unidades. En una GDB o un GeoPackage se lee el dominio: `11` → «(Residencial) Vivienda hasta 3 pisos». Si la capa se exportó sin dominios, ofrece aplicar el de usos LADM-COL incluido o uno desde un CSV. |
 | 🏚️ **Informalidades** | Detecta los predios informales por el NPN (un `2` en la posición 22) y, si lo pide, les dibuja un croquis aparte, con la construcción formal en gris como referencia. Nunca se mezclan con los croquis formales. |
 | 🏢 **Propiedad horizontal** | Detecta por el NPN las unidades prediales (posición 22 = `9`, o `8` en condominios) y dibuja un croquis por unidad, con el resto de su piso y las zonas comunes en gris. |
 | 📦 **Croquis en lote** | Pestaña **Masivo**: una imagen por construcción o por unidad predial (por ejemplo, de `u_lc_construccion`), nombrada con sus campos (`CODIGO_CONSTRUCCION_ETIQUETA.jpg`), en JPG, PNG o PDF, con barra de avance, cancelación y un `resumen_croquis.csv`. |
@@ -123,7 +124,7 @@ Descargue el archivo de su sistema desde **[la última versión](https://github.
 
 ```mermaid
 flowchart LR
-    A["📂 <b>1. Abrir</b><br/>.shp · .zip · .gdb"] --> B["🧩 <b>2. Revisar campos</b><br/>identificador, pisos y uso"]
+    A["📂 <b>1. Abrir</b><br/>.shp · .gpkg · .zip · .gdb"] --> B["🧩 <b>2. Revisar campos</b><br/>identificador, pisos y uso"]
     B --> C["📐 <b>3. Generar</b><br/>vista previa con zoom<br/>y etiquetas movibles"]
     C --> D["💾 <b>Exportar</b><br/>PNG · JPG · PDF · SVG"]
 ```
@@ -177,7 +178,7 @@ flowchart TB
         S1[Preparación y agrupación] --- S4[Lote] --- S2[Cotas y geometría] --- S3[Manual y actualizaciones]
     end
     subgraph DATA["📂 Datos"]
-        D1[Shapefile · ZIP · GDB] --- D2[GitHub · HTTP]
+        D1[Shapefile · GeoPackage · ZIP · GDB] --- D2[GitHub · HTTP]
     end
     R["🎨 Renderizado · matplotlib"]
     M[("🧱 Dominio<br/>Construccion · Cota · Version")]
@@ -199,7 +200,7 @@ src/generador_croquis/
 ├── config.py               # Constantes y parámetros (tema del croquis, EPSG, URLs, créditos)
 ├── assets/                 # Logo, icono y fuentes Roboto (OFL)
 ├── domain/                 # MODELO: entidades inmutables, Version (SemVer) y excepciones
-├── data/                   # Fuentes de datos (Strategy por formato), dominios GDB y HTTP
+├── data/                   # Fuentes de datos (Strategy por formato), dominios GDB/GPKG y HTTP
 ├── services/               # Lógica de negocio: cotas, campos, agrupación, lote, Markdown, ayuda, actualizaciones
 ├── rendering/              # Dibujo de croquis con matplotlib (sin pyplot)
 ├── controller/             # CONTROLADORES + protocolos de vista y del ejecutor de tareas

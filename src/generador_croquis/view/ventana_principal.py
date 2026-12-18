@@ -3,6 +3,7 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v2.8.0 | 2026-12-17 | «Abrir archivo…» acepta GeoPackage (.gpkg).
 #   v2.7.0 | 2026-12-17 | Sección «Propiedad horizontal»: casilla «Un croquis
 #          |            | por unidad predial» y campo de la unidad (detectado o
 #          |            | elegido a mano).
@@ -171,7 +172,7 @@ class VentanaPrincipal:
         ttk.Label(textos, text=__app_name__, style="AppTitle.TLabel").pack(anchor="w")
         ttk.Label(
             textos,
-            text="Croquis técnicos acotados a partir de Shapefile, ZIP o GDB",
+            text="Croquis técnicos acotados a partir de Shapefile, GeoPackage, ZIP o GDB",
             style="AppSubtitle.TLabel",
         ).pack(anchor="w")
         Chip(barra, f"v{__version__}", "version").pack(side=tk.RIGHT)
@@ -201,8 +202,8 @@ class VentanaPrincipal:
         entrada = Tarjeta(
             pagina,
             "1  Datos de entrada",
-            "Abra un Shapefile (.shp), un archivo .zip que contenga shapefiles o "
-            "geodatabases, o una carpeta File Geodatabase (.gdb).",
+            "Abra un Shapefile (.shp), un GeoPackage (.gpkg), un .zip que contenga alguno "
+            "de ellos o geodatabases, o una carpeta File Geodatabase (.gdb).",
         )
         entrada.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 12))
         cuerpo = entrada.cuerpo
@@ -250,7 +251,7 @@ class VentanaPrincipal:
             campos.cuerpo,
             "Uso",
             "Uso de cada unidad (p. ej. USO). Se muestra en las convenciones de cada piso; "
-            "en una GDB, con la descripción de su dominio.",
+            "en una GDB o un GeoPackage, con la descripción de su dominio.",
             self.campo_uso,
         )
         self.selector_uso.grid(row=3, column=0, sticky="ew", pady=(12, 0))
@@ -441,9 +442,10 @@ class VentanaPrincipal:
     def _buscar_archivo(self) -> None:
         ruta = filedialog.askopenfilename(
             parent=self.root,
-            title="Abrir Shapefile o ZIP",
+            title="Abrir Shapefile, GeoPackage o ZIP",
             filetypes=[
-                ("Shapefile o ZIP", "*.zip *.shp"),
+                ("Shapefile, GeoPackage o ZIP", "*.zip *.shp *.gpkg"),
+                ("GeoPackage", "*.gpkg"),
                 ("Archivos ZIP", "*.zip"),
                 ("Shapefile", "*.shp"),
                 ("Todos los archivos", "*.*"),

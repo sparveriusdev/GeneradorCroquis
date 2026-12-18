@@ -4,6 +4,7 @@ Archivo  : ROADMAP.md
 Proyecto : Generador de Croquis
 ------------------------------------------------------------------------------
 CHANGELOG (versión interna del documento)
+  v1.7.0 | 2026-12-17 | 1.9.0 publicada: GeoPackage.
   v1.6.0 | 2026-12-17 | 1.8.0: un croquis por unidad predial; GeoPackage
          |            | pasa a 1.9.0 y GeoParquet a 1.10.0.
   v1.5.0 | 2026-12-04 | 1.7.0: dominio del uso para capas sin dominios;
@@ -45,21 +46,7 @@ correcciones = PATCH.
 | 1.6.0 | Pestaña *Masivo*: una imagen por construcción, nombrada con sus campos, con resumen CSV. |
 | 1.7.0 | Dominio del uso para capas exportadas sin dominios (LADM-COL incluido o desde un CSV). |
 | 1.8.0 | Un croquis por unidad predial en propiedad horizontal y condominios. |
-
-## 🔜 1.9.0 · Soporte para GeoPackage (`.gpkg`)
-
-**Objetivo:** abrir archivos GeoPackage como se abren hoy Shapefile y GDB.
-
-- [ ] Nueva estrategia `FuenteGpkg` en `data/fuentes.py`, registrada en `LectorCapas`. Si el
-      archivo tiene varias capas, el usuario elige una, igual que en la GDB.
-- [ ] Detectar `.gpkg` dentro de los `.zip` (`FuenteZip`).
-- [ ] *Abrir archivo…* acepta `.gpkg` (filtros del diálogo y textos de la interfaz).
-- [ ] Pruebas con un GeoPackage generado en una *fixture*: una capa, varias capas, sin
-      polígonos y capa con CRS geográfico.
-- [ ] Manual (formatos aceptados), README y CHANGELOG.
-
-**Viabilidad:** alta. GDAL/pyogrio ya incluye el controlador GPKG, así que no hay
-dependencias nuevas ni aumento del tamaño del ejecutable.
+| 1.9.0 | Soporte para GeoPackage (`.gpkg`), con sus dominios, también dentro de un `.zip`. |
 
 ## 🔜 1.10.0 · Soporte para GeoParquet (`.parquet`)
 
@@ -100,4 +87,4 @@ Agentes del proyecto en `.claude/agents/`, con instrucciones fijas, para tareas 
 - **Publicación:** recorre la lista de verificación (versión, CHANGELOG, manual y capturas,
   CI en verde) y prepara el tag. La publicación sigue requiriendo la confirmación del usuario.
 - **Formatos de entrada:** plantilla para agregar una nueva `FuenteDatos` con sus pruebas
-  (útil para 1.9.0 y 1.10.0).
+  (útil para 1.10.0).

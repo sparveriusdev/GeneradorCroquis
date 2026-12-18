@@ -4,6 +4,8 @@ Archivo  : docs/MANUAL_DE_USO.md
 Proyecto : Generador de Croquis
 ------------------------------------------------------------------------------
 CHANGELOG (versión interna del documento)
+  v1.13.0 | 2026-12-17 | Versión 1.9.0: GeoPackage (.gpkg), también dentro de
+          |            | un .zip, con sus dominios.
   v1.12.0 | 2026-12-17 | Versión 1.8.0: un croquis por unidad predial
           |            | (propiedad horizontal y condominios), también en
           |            | Masivo; capturas nuevas.
@@ -47,7 +49,7 @@ CHANGELOG (versión interna del documento)
 -->
 # Manual de uso — Generador de Croquis
 
-> Corresponde a la versión **1.8.0** de la aplicación.
+> Corresponde a la versión **1.9.0** de la aplicación.
 
 ## Contenido
 
@@ -128,7 +130,8 @@ El valor debe coincidir con el que aparece en `SHA256SUMS.txt`.
 | Formato | Cómo abrirlo | Notas |
 |---|---|---|
 | Shapefile (`.shp`) | **Abrir archivo…** | Deben estar en la misma carpeta, como mínimo, `.shp`, `.shx` y `.dbf`; conviene incluir también `.prj`. |
-| Archivo `.zip` | **Abrir archivo…** | Puede contener shapefiles y/o carpetas `.gdb`, en cualquier subcarpeta. Si hay varios, el programa pregunta cuál usar. |
+| GeoPackage (`.gpkg`) | **Abrir archivo…** | Si tiene varias capas, el programa pregunta cuál usar. Solo se ofrecen las capas con geometría. Los dominios del archivo se leen como los de una GDB. |
+| Archivo `.zip` | **Abrir archivo…** | Puede contener shapefiles, GeoPackages y/o carpetas `.gdb`, en cualquier subcarpeta. Si hay varios, el programa pregunta cuál usar. |
 | File Geodatabase (`.gdb`) | **Abrir carpeta GDB…** | Seleccione la **carpeta** `.gdb`. Si tiene varias capas, el programa pregunta cuál usar. |
 
 ### Requisitos de la capa
@@ -168,7 +171,7 @@ inferior indica siempre qué hacer a continuación.
 
 ![Pestaña Generador](img/pestana_generador.png)
 
-1. **Datos de entrada.** Pulse **Abrir archivo…** (`.zip` / `.shp`) o **Abrir carpeta GDB…**
+1. **Datos de entrada.** Pulse **Abrir archivo…** (`.zip` / `.shp` / `.gpkg`) o **Abrir carpeta GDB…**
    (carpeta `.gdb`). Si el archivo tiene varias capas o conjuntos de datos, elija uno en la
    lista (doble clic o **Enter** para aceptar, **Escape** para cancelar).
 2. **Campos de la capa.** El programa propone los campos y lo indica con la marca verde
@@ -196,7 +199,7 @@ inferior indica siempre qué hacer a continuación.
      (si un piso tiene unidades con usos distintos, se listan todos). La leyenda aparece
      aunque el croquis tenga una sola unidad.
 
-     En una **File Geodatabase** (también dentro de un `.zip`), el campo suele guardar un
+     En una **File Geodatabase** o un **GeoPackage** (también dentro de un `.zip`), el campo suele guardar un
      **código** con un **dominio** que lo describe. El programa lee ese dominio y muestra la
      descripción: en LADM-COL, `USO = 11` aparece como «(Residencial) Vivienda hasta 3
      pisos». Los usos largos se parten en varias líneas.
@@ -401,7 +404,7 @@ construcción** en una carpeta, con un nombre de archivo tomado de los datos (po
    `u_lc_unidadconstruccion`) y sus opciones: identificador, pisos, uso, informalidades y
    acotado. El lote usa exactamente esas opciones; no hace falta pulsar *Generar croquis*.
 2. Abra la pestaña **Masivo** y elija qué va en cada imagen:
-   - **Construcción de otra capa del archivo** (GDB, también dentro de un `.zip`): cada
+   - **Construcción de otra capa del archivo** (GDB o GeoPackage, también dentro de un `.zip`): cada
      polígono de esa capa (por ejemplo, `u_lc_construccion`) es una imagen, con las unidades
      que caen dentro de él. El programa propone la capa de construcciones.
    - **Valor de un campo de la capa de unidades** (por ejemplo, en un Shapefile): los
@@ -456,12 +459,13 @@ cada versión.
 | Problema | Causa probable | Solución |
 |---|---|---|
 | *"Shapefile incompleto: … (falta .dbf)"* | Faltan archivos compañeros del `.shp`. | Copie juntos `.shp`, `.shx`, `.dbf` y `.prj`, o comprímalos en un `.zip`. |
-| *"No se encontró ningún .shp ni .gdb válido dentro del .zip"* | El `.zip` no tiene datos espaciales o están incompletos. | Revise el contenido del `.zip`. |
+| *"No se encontró ningún .shp, .gdb ni .gpkg válido dentro del .zip"* | El `.zip` no tiene datos espaciales o están incompletos. | Revise el contenido del `.zip`. |
 | *"La capa no contiene polígonos"* | Se eligió una capa de puntos o líneas. | Elija la capa de construcciones / polígonos. |
 | *"No se pudo leer el GDB"* | Se seleccionó una carpeta que no es `.gdb` o la geodatabase está dañada. | Con **Abrir carpeta GDB…**, seleccione la carpeta que termina en `.gdb`. |
 | Las medidas no parecen metros | La capa no tiene CRS (falta `.prj`). | Asigne el sistema de coordenadas en QGIS/ArcGIS y vuelva a exportar. |
 | Las convenciones muestran números (`11`, `93`) en lugar del uso | La capa se exportó sin dominios. | Al abrirla, elija **Dominio de usos LADM-COL incluido** o cargue su CSV de dominio. |
-| En *Masivo* no aparece la opción «Construcción de otra capa» | El archivo es un Shapefile o la GDB tiene una sola capa. | Use **Valor de un campo**, o abra una GDB con la capa de construcciones. |
+| En *Masivo* no aparece la opción «Construcción de otra capa» | El archivo es un Shapefile, o la GDB o el GeoPackage tiene una sola capa. | Use **Valor de un campo**, o abra una GDB o un GeoPackage con la capa de construcciones. |
+| *"… no tiene capas con geometría"* | El GeoPackage solo tiene tablas de atributos. | Abra el GeoPackage que tiene las construcciones. |
 | La casilla **Un croquis por unidad predial** está desactivada | El NPN no tiene un `9` u `8` en la posición 22, o sus 4 últimas posiciones son `0000`. | Elija en **Campo de la unidad** el campo con el número de la unidad, o corrija el NPN en la capa. |
 | El lote avisa de polígonos «fuera de toda construcción» | Hay unidades sin una construcción que las contenga. | Vea las filas `suelta` de `resumen_croquis.csv` y corrija la GDB. |
 | Hay un croquis por polígono en lugar de por construcción | El campo identificador está en `(ninguno)` o no es el correcto. | Elija el campo que identifica cada construcción. |
