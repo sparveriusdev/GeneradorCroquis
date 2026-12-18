@@ -3,6 +3,9 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.2.1 | 2026-12-17 | leer_dominios_gpkg() cierra la conexión sqlite (en
+#          |            | Windows el .gpkg quedaba bloqueado y no se podía
+#          |            | borrar la carpeta temporal del .zip).
 #   v1.2.0 | 2026-12-17 | leer_dominios_gpkg(): dominios de un GeoPackage
 #          |            | (restricciones «enum» de gpkg_data_column_constraints).
 #   v1.1.0 | 2026-12-04 | leer_dominio_csv(): dominio desde un CSV (código,
@@ -27,6 +30,7 @@ import logging
 import sqlite3
 import xml.etree.ElementTree as ET
 from collections.abc import Iterable, Mapping
+from contextlib import closing
 from pathlib import Path
 
 import pyogrio
@@ -118,7 +122,9 @@ def leer_dominios_gpkg(ruta: Path, capa: str) -> Dominios:
         WHERE lower(c.table_name) = lower(?) AND r.constraint_type = 'enum'
     """
     try:
-        with sqlite3.connect(f"{Path(ruta).resolve().as_uri()}?mode=ro", uri=True) as conexion:
+        # «with conexion» solo cierra la transacción: closing() libera el archivo.
+        uri = f"{Path(ruta).resolve().as_uri()}?mode=ro"
+        with closing(sqlite3.connect(uri, uri=True)) as conexion:
             filas = conexion.execute(consulta, (capa,)).fetchall()
     except sqlite3.Error as exc:  # sin tablas de esquema: sin dominios
         log.info("No se pudieron leer los dominios de %s: %s", ruta, exc)

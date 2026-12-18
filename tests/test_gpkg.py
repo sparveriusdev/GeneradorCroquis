@@ -3,6 +3,8 @@
 # Proyecto : Generador de Croquis
 # ------------------------------------------------------------------------------
 # CHANGELOG (versión interna del documento)
+#   v1.0.1 | 2026-12-17 | Conexiones sqlite cerradas con closing() (Windows
+#          |            | no deja borrar archivos abiertos).
 #   v1.0.0 | 2026-12-17 | Creación. GeoPackage: capas con geometría, tabla de
 #          |            | atributos ignorada, dominios (enum), dentro de un
 #          |            | .zip, CRS geográfico y capa de agrupación del lote.
@@ -12,6 +14,7 @@ from __future__ import annotations
 
 import sqlite3
 import zipfile
+from contextlib import closing
 
 import geopandas as gpd
 import pytest
@@ -34,7 +37,7 @@ def unidades(crs: str = "EPSG:9377") -> gpd.GeoDataFrame:
 
 def agregar_dominio(ruta, capa: str, campo: str, codigos: dict[str, str]) -> None:
     """Dominio codificado como lo escriben GDAL y QGIS (extensión de esquema)."""
-    with sqlite3.connect(ruta) as con:
+    with closing(sqlite3.connect(ruta)) as con, con:
         con.executescript(
             """
             CREATE TABLE IF NOT EXISTS gpkg_data_columns (
@@ -68,7 +71,7 @@ def gpkg(tmp_path):
         crs="EPSG:9377",
     ).to_file(ruta, layer="u_construccion", driver="GPKG")
     # Tabla sin geometría (p. ej. un dominio de LADM-COL): no se ofrece como capa.
-    with sqlite3.connect(ruta) as con:
+    with closing(sqlite3.connect(ruta)) as con, con:
         con.execute("CREATE TABLE lc_usotipo (t_id INTEGER, dispname TEXT)")
         con.execute(
             "INSERT INTO gpkg_contents (table_name, data_type, identifier) "
@@ -112,7 +115,7 @@ def test_una_sola_capa_no_pregunta(tmp_path):
 def test_gpkg_sin_capas_con_geometria(tmp_path):
     ruta = tmp_path / "tablas.gpkg"
     unidades().to_file(ruta, layer="unidades", driver="GPKG")
-    with sqlite3.connect(ruta) as con:
+    with closing(sqlite3.connect(ruta)) as con, con:
         con.execute("DELETE FROM gpkg_geometry_columns")
         con.execute("UPDATE gpkg_contents SET data_type = 'attributes'")
     with pytest.raises(ArchivoInvalidoError, match="no tiene capas con geometría"):
